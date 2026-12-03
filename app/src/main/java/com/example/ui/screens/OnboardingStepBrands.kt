@@ -1,6 +1,5 @@
 package com.example.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -15,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -25,7 +25,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -64,174 +63,125 @@ fun BrandCarouselStep(
         pageCount = { brandOptions.size }
     )
     val scope = rememberCoroutineScope()
-    val primary = MaterialTheme.colorScheme.primary
-    val onSurface = MaterialTheme.colorScheme.onSurface
-    val onSurfaceVar = MaterialTheme.colorScheme.onSurfaceVariant
-    val outlineColor = MaterialTheme.colorScheme.outline
 
     LaunchedEffect(pagerState.currentPage) {
         onBrandFocused(pagerState.currentPage)
     }
 
-    Column(
+    // Full-screen Crimson Red Gradient showcase (no top descriptions)
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .padding(vertical = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceBetween
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.padding(top = 8.dp, start = 12.dp, end = 12.dp)
-        ) {
-            Text(
-                text = "کامیون خود را انتخاب کنید.",
-                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Black),
-                color = onSurface,
-                textAlign = TextAlign.Center
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = "با کشیدن به چپ و راست برند را پیدا کرده و برای ادامه روی لوگو بزنید",
-                style = MaterialTheme.typography.bodySmall,
-                color = onSurfaceVar,
-                textAlign = TextAlign.Center
-            )
-        }
-
-        // Striking Crimson Red Gradient Showcase containing the swipeable brand logos
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(310.dp),
-            shape = RoundedCornerShape(32.dp),
-            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
-            shadowElevation = 12.dp,
-            color = Color.Transparent
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(
-                                BrandRed,
-                                Color(0xFFA80002),
-                                Color(0xFF1D0406)
-                            )
-                        )
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(
+                        BrandRed,
+                        Color(0xFFA80002),
+                        Color(0xFF1D0406)
                     )
-                    .background(
-                        Brush.radialGradient(
-                            colors = listOf(
-                                Color.White.copy(alpha = 0.16f),
-                                Color.Transparent
-                            )
-                        )
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                BoxWithConstraints(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    val itemWidth = 156.dp
-                    val sidePadding = ((maxWidth - itemWidth) / 2).coerceAtLeast(60.dp)
-
-                    HorizontalPager(
-                        state = pagerState,
-                        contentPadding = PaddingValues(horizontal = sidePadding),
-                        pageSpacing = 14.dp,
-                        beyondViewportPageCount = 2,
-                        modifier = Modifier.fillMaxWidth()
-                    ) { page ->
-                        val option = brandOptions[page]
-                        val pageOffset = ((pagerState.currentPage - page) + pagerState.currentPageOffsetFraction).absoluteValue
-                        val focusFraction = (1f - pageOffset.coerceIn(0f, 1f))
-                        val scale = lerp(0.68f, 1.06f, focusFraction)
-                        val alpha = lerp(0.40f, 1.0f, focusFraction)
-                        val isCentered = pagerState.currentPage == page
-
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(250.dp)
-                                .graphicsLayer {
-                                    scaleX = scale
-                                    scaleY = scale
-                                    this.alpha = alpha
-                                }
-                                .clip(RoundedCornerShape(26.dp))
-                                .background(
-                                    if (isCentered) Color.White.copy(alpha = 0.12f) else Color.Transparent
-                                )
-                                .border(
-                                    width = if (isCentered) 1.2.dp else 0.dp,
-                                    color = if (isCentered) Color.White.copy(alpha = 0.34f) else Color.Transparent,
-                                    shape = RoundedCornerShape(26.dp)
-                                )
-                                .clickable {
-                                    if (isCentered) {
-                                        onBrandSelectedAndProceed(page)
-                                    } else {
-                                        scope.launch { pagerState.animateScrollToPage(page) }
-                                    }
-                                }
-                                .padding(horizontal = 10.dp, vertical = 16.dp)
-                                .testTag("brand_${option.brand}"),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            BrandLogoMark(
-                                brand = option.brand,
-                                size = 112.dp,
-                                primaryTint = MonochromeWhite,
-                                accentTint = Color(0xFFFFD4D4),
-                                cutoutTextTint = Color(0xFF9E0002)
-                            )
-                            Spacer(modifier = Modifier.height(14.dp))
-                            Text(
-                                text = option.englishTitle,
-                                style = MaterialTheme.typography.titleMedium.copy(
-                                    fontWeight = FontWeight.Black,
-                                    letterSpacing = 1.2.sp
-                                ),
-                                color = MonochromeWhite,
-                                maxLines = 1,
-                                textAlign = TextAlign.Center
-                            )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = option.subtitleFa,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MonochromeWhite.copy(alpha = if (isCentered) 0.94f else 0.72f),
-                                fontWeight = FontWeight.SemiBold,
-                                textAlign = TextAlign.Center
-                            )
-                        }
-                    }
-                }
-
-                // Bottom counter badge inside gradient stage
-                Text(
-                    text = "${(pagerState.currentPage + 1).toString().toPersianDigits()} از ${brandOptions.size.toString().toPersianDigits()}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MonochromeWhite.copy(alpha = 0.78f),
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(bottom = 12.dp)
                 )
+            )
+            .background(
+                Brush.radialGradient(
+                    colors = listOf(
+                        Color.White.copy(alpha = 0.16f),
+                        Color.Transparent
+                    )
+                )
+            )
+            .safeDrawingPadding()
+    ) {
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(bottom = 72.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            val itemWidth = 196.dp
+            val sidePadding = ((maxWidth - itemWidth) / 2).coerceAtLeast(64.dp)
+
+            HorizontalPager(
+                state = pagerState,
+                contentPadding = PaddingValues(horizontal = sidePadding),
+                pageSpacing = 18.dp,
+                beyondViewportPageCount = 2,
+                modifier = Modifier.fillMaxWidth()
+            ) { page ->
+                val option = brandOptions[page]
+                val pageOffset = ((pagerState.currentPage - page) + pagerState.currentPageOffsetFraction).absoluteValue
+                val focusFraction = (1f - pageOffset.coerceIn(0f, 1f))
+                val scale = lerp(0.70f, 1.06f, focusFraction)
+                val alpha = lerp(0.38f, 1.0f, focusFraction)
+                val isCentered = pagerState.currentPage == page
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(310.dp)
+                        .graphicsLayer {
+                            scaleX = scale
+                            scaleY = scale
+                            this.alpha = alpha
+                        }
+                        .clip(RoundedCornerShape(30.dp))
+                        .background(
+                            if (isCentered) Color.White.copy(alpha = 0.13f) else Color.Transparent
+                        )
+                        .border(
+                            width = if (isCentered) 1.3.dp else 0.dp,
+                            color = if (isCentered) Color.White.copy(alpha = 0.36f) else Color.Transparent,
+                            shape = RoundedCornerShape(30.dp)
+                        )
+                        .clickable {
+                            if (isCentered) {
+                                onBrandSelectedAndProceed(page)
+                            } else {
+                                scope.launch { pagerState.animateScrollToPage(page) }
+                            }
+                        }
+                        .padding(horizontal = 12.dp, vertical = 20.dp)
+                        .testTag("brand_${option.brand}"),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    BrandLogoMark(
+                        brand = option.brand,
+                        size = 136.dp,
+                        primaryTint = MonochromeWhite,
+                        accentTint = Color(0xFFFFD4D4),
+                        cutoutTextTint = Color(0xFF9E0002)
+                    )
+                    Spacer(modifier = Modifier.height(18.dp))
+                    Text(
+                        text = option.englishTitle,
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontWeight = FontWeight.Black,
+                            letterSpacing = 1.4.sp
+                        ),
+                        color = MonochromeWhite,
+                        maxLines = 1,
+                        textAlign = TextAlign.Center
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = option.subtitleFa,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MonochromeWhite.copy(alpha = if (isCentered) 0.94f else 0.72f),
+                        fontWeight = FontWeight.SemiBold,
+                        textAlign = TextAlign.Center
+                    )
+                }
             }
         }
 
         Column(
             modifier = Modifier
+                .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .padding(bottom = 10.dp),
+                .padding(bottom = 22.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            // Compact page dots for 16 brands
             Row(
                 horizontalArrangement = Arrangement.spacedBy(5.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -240,10 +190,12 @@ fun BrandCarouselStep(
                     val active = idx == pagerState.currentPage
                     Box(
                         modifier = Modifier
-                            .width(if (active) 18.dp else 6.dp)
+                            .width(if (active) 20.dp else 6.dp)
                             .height(6.dp)
                             .clip(CircleShape)
-                            .background(if (active) primary else outlineColor)
+                            .background(
+                                if (active) MonochromeWhite else MonochromeWhite.copy(alpha = 0.32f)
+                            )
                             .clickable {
                                 scope.launch { pagerState.animateScrollToPage(idx) }
                             }
@@ -252,14 +204,14 @@ fun BrandCarouselStep(
             }
 
             Text(
-                text = "برای انتخاب «${brandOptions[pagerState.currentPage].subtitleFa}» روی لوگو ضربه بزنید",
+                text = "${(pagerState.currentPage + 1).toString().toPersianDigits()} از ${brandOptions.size.toString().toPersianDigits()}",
                 style = MaterialTheme.typography.labelMedium,
-                color = primary,
+                color = MonochromeWhite.copy(alpha = 0.80f),
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier
                     .clip(RoundedCornerShape(50))
                     .clickable { onBrandSelectedAndProceed(pagerState.currentPage) }
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                    .padding(horizontal = 16.dp, vertical = 4.dp)
                     .testTag("onboarding_brand_tap_hint")
             )
         }

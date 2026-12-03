@@ -1,16 +1,18 @@
 package com.example.ui.screens
 
-import android.os.Build
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -37,11 +39,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.BlurredEdgeTreatment
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -53,12 +52,15 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 import com.example.R
+import com.example.ui.components.BrandLogoMark
+import com.example.ui.components.OnboardingBrandCatalog
 import com.example.ui.theme.BackgroundMatteBlack
 import com.example.ui.theme.BrandRed
 import com.example.ui.theme.MonochromeWhite
@@ -67,9 +69,34 @@ import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.sin
 
-private const val INTRO_TRUCK_ASPECT = 941f / 1672f
-private const val RIGHT_HEADLIGHT_NX = 0.579f
-private const val RIGHT_HEADLIGHT_NY = 0.679f
+private data class ScatterBrandSlot(
+    val nx: Float,
+    val ny: Float,
+    val sizeDp: Dp,
+    val targetAlpha: Float,
+    val rotationDeg: Float,
+    val waveDelayFraction: Float,
+    val phaseRad: Float
+)
+
+private val WorldBrandScatterSlots = listOf(
+    ScatterBrandSlot(0.14f, 0.11f, 52.dp, 0.14f, -12f, 0.00f, 0.0f),
+    ScatterBrandSlot(0.50f, 0.08f, 48.dp, 0.12f, 6f, 0.05f, 1.1f),
+    ScatterBrandSlot(0.86f, 0.12f, 54.dp, 0.15f, 14f, 0.03f, 2.2f),
+    ScatterBrandSlot(0.28f, 0.22f, 44.dp, 0.11f, -8f, 0.08f, 0.7f),
+    ScatterBrandSlot(0.73f, 0.23f, 46.dp, 0.12f, 9f, 0.06f, 1.9f),
+    ScatterBrandSlot(0.10f, 0.34f, 50.dp, 0.13f, -16f, 0.10f, 2.8f),
+    ScatterBrandSlot(0.90f, 0.35f, 50.dp, 0.13f, 15f, 0.09f, 0.4f),
+    ScatterBrandSlot(0.13f, 0.56f, 48.dp, 0.12f, 10f, 0.11f, 1.5f),
+    ScatterBrandSlot(0.88f, 0.57f, 48.dp, 0.12f, -11f, 0.12f, 2.5f),
+    ScatterBrandSlot(0.26f, 0.69f, 46.dp, 0.13f, -7f, 0.07f, 0.9f),
+    ScatterBrandSlot(0.74f, 0.70f, 46.dp, 0.13f, 8f, 0.08f, 2.0f),
+    ScatterBrandSlot(0.12f, 0.81f, 52.dp, 0.14f, -14f, 0.04f, 1.3f),
+    ScatterBrandSlot(0.50f, 0.78f, 44.dp, 0.10f, 5f, 0.13f, 2.7f),
+    ScatterBrandSlot(0.88f, 0.82f, 52.dp, 0.14f, 12f, 0.05f, 0.2f),
+    ScatterBrandSlot(0.32f, 0.91f, 48.dp, 0.12f, -9f, 0.10f, 1.7f),
+    ScatterBrandSlot(0.69f, 0.91f, 48.dp, 0.12f, 11f, 0.09f, 2.9f)
+)
 
 @Composable
 fun IntroSplashStage(
@@ -78,35 +105,35 @@ fun IntroSplashStage(
 ) {
     val density = LocalDensity.current
     var containerSize by remember { mutableStateOf(IntSize.Zero) }
+    val brandOptions = remember { OnboardingBrandCatalog.options }
 
-    val truckReveal = remember { Animatable(0f) }
-    val headlightPulse = remember { Animatable(0f) }
-    val logoFlight = remember { Animatable(0f) }
-    val blurFraction = remember { Animatable(0f) }
+    val logoReveal = remember { Animatable(0f) }
+    val brandsBurst = remember { Animatable(0f) }
     val titleReveal = remember { Animatable(0f) }
-    val subtitleReveal = remember { Animatable(0f) }
     val ctaReveal = remember { Animatable(0f) }
 
     LaunchedEffect(Unit) {
-        truckReveal.animateTo(1f, tween(durationMillis = 480, easing = LinearOutSlowInEasing))
-        delay(120)
-        headlightPulse.animateTo(1f, tween(durationMillis = 220, easing = FastOutSlowInEasing))
-        launch {
-            headlightPulse.animateTo(0.18f, tween(durationMillis = 650))
-        }
-        launch {
-            blurFraction.animateTo(1f, tween(durationMillis = 980, easing = FastOutSlowInEasing))
-        }
-        logoFlight.animateTo(1f, tween(durationMillis = 920, easing = FastOutSlowInEasing))
+        logoReveal.animateTo(1f, tween(durationMillis = 460, easing = FastOutSlowInEasing))
         delay(80)
-        titleReveal.animateTo(1f, tween(durationMillis = 480, easing = LinearOutSlowInEasing))
-        delay(120)
-        subtitleReveal.animateTo(1f, tween(durationMillis = 480, easing = LinearOutSlowInEasing))
-        delay(100)
+        launch {
+            brandsBurst.animateTo(1f, tween(durationMillis = 1250, easing = FastOutSlowInEasing))
+        }
+        delay(320)
+        titleReveal.animateTo(1f, tween(durationMillis = 520, easing = LinearOutSlowInEasing))
+        delay(220)
         ctaReveal.animateTo(1f, tween(durationMillis = 380, easing = LinearOutSlowInEasing))
     }
 
-    val blurDp = (24f * blurFraction.value).dp
+    val driftTransition = rememberInfiniteTransition(label = "brandDrift")
+    val driftPhase by driftTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = (2f * PI).toFloat(),
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 5600, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "driftPhase"
+    )
 
     Box(
         modifier = modifier
@@ -116,156 +143,84 @@ fun IntroSplashStage(
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
-                enabled = ctaReveal.value > 0.7f,
+                enabled = ctaReveal.value > 0.75f,
                 onClick = onContinue
             )
     ) {
-        // 1. Dark snowy Volvo FH photo that softly appears sharp then blurs behind the overlay logo
-        val truckLayerModifier = Modifier
-            .fillMaxSize()
-            .graphicsLayer {
-                alpha = truckReveal.value
-                val scale = lerp(1.06f, 1.0f, truckReveal.value)
-                scaleX = scale
-                scaleY = scale
-            }
-            .let { base ->
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && blurDp > 0.5.dp) {
-                    base.blur(radius = blurDp, edgeTreatment = BlurredEdgeTreatment.Rectangle)
-                } else {
-                    base
-                }
-            }
-
-        Image(
-            painter = painterResource(id = R.drawable.img_intro_truck),
-            contentDescription = "کامیون من",
-            contentScale = ContentScale.Crop,
-            modifier = truckLayerModifier
-        )
-
-        // 2. Dark studio vignette + progressive frosted dark scrim as the truck blurs
+        // Subtle ambient crimson/obsidian studio depth
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(
-                    Brush.verticalGradient(
+                    Brush.radialGradient(
                         colors = listOf(
-                            BackgroundMatteBlack.copy(alpha = lerp(0.32f, 0.76f, blurFraction.value)),
-                            BackgroundMatteBlack.copy(alpha = lerp(0.18f, 0.64f, blurFraction.value)),
-                            BackgroundMatteBlack.copy(alpha = lerp(0.42f, 0.86f, blurFraction.value))
+                            BrandRed.copy(alpha = 0.22f * logoReveal.value),
+                            Color(0xFF140708).copy(alpha = 0.55f),
+                            BackgroundMatteBlack
                         )
                     )
                 )
         )
 
-        // 3. Physical LTR coordinate layer so right-headlight -> center flight is exact across RTL locales
+        // World & Iranian Truck Brand Logos emerging from underneath the center logo & spreading screen-wide
         if (containerSize.width > 0 && containerSize.height > 0) {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 Box(modifier = Modifier.fillMaxSize()) {
                     val cw = containerSize.width.toFloat()
                     val ch = containerSize.height.toFloat()
-                    val containerAspect = cw / ch
+                    val centerOffsetY = with(density) { 46.dp.toPx() }
+                    val originX = cw / 2f
+                    val originY = (ch / 2f) - centerOffsetY
+                    val floatAmpPx = with(density) { 5.dp.toPx() }
 
-                    val drawnW: Float
-                    val drawnH: Float
-                    val cropOffsetX: Float
-                    val cropOffsetY: Float
-                    if (containerAspect > INTRO_TRUCK_ASPECT) {
-                        drawnW = cw
-                        drawnH = cw / INTRO_TRUCK_ASPECT
-                        cropOffsetX = 0f
-                        cropOffsetY = (ch - drawnH) / 2f
-                    } else {
-                        drawnH = ch
-                        drawnW = ch * INTRO_TRUCK_ASPECT
-                        cropOffsetX = (cw - drawnW) / 2f
-                        cropOffsetY = 0f
-                    }
+                    brandOptions.forEachIndexed { index, option ->
+                        val slot = WorldBrandScatterSlots[index % WorldBrandScatterSlots.size]
+                        val slotPx = with(density) { slot.sizeDp.toPx() }
 
-                    val headlightX = cropOffsetX + drawnW * RIGHT_HEADLIGHT_NX
-                    val headlightY = cropOffsetY + drawnH * RIGHT_HEADLIGHT_NY
+                        // Staggered progress per brand logo
+                        val rawT = ((brandsBurst.value - slot.waveDelayFraction) / (1f - slot.waveDelayFraction))
+                            .coerceIn(0f, 1f)
+                        val easedT = FastOutSlowInEasing.transform(rawT)
 
-                    val logoBoxSize = 112.dp
-                    val logoPx = with(density) { logoBoxSize.toPx() }
-                    val arcLiftPx = with(density) { 44.dp.toPx() }
-                    val targetCenterOffsetPx = with(density) { 86.dp.toPx() }
+                        val targetX = cw * slot.nx
+                        val targetY = ch * slot.ny
+                        val driftX = sin(driftPhase + slot.phaseRad) * floatAmpPx * easedT
+                        val driftY = sin(driftPhase + slot.phaseRad + 1.4f) * floatAmpPx * easedT
 
-                    val targetCenterX = cw / 2f
-                    val targetCenterY = (ch / 2f) - targetCenterOffsetPx
+                        val curX = lerp(originX, targetX, easedT) + driftX
+                        val curY = lerp(originY, targetY, easedT) + driftY
+                        val curScale = lerp(0.24f, 1.0f, easedT)
+                        val curAlpha = (easedT * 1.4f).coerceAtMost(1f) * slot.targetAlpha
 
-                    val t = logoFlight.value
-                    val currentCenterX = lerp(headlightX, targetCenterX, t)
-                    val currentCenterY = lerp(headlightY, targetCenterY, t) - (sin(t * PI).toFloat() * arcLiftPx)
-                    val currentScale = lerp(0.16f, 1.0f, t)
-                    val logoAlpha = (t * 3.2f).coerceIn(0f, 1f)
-
-                    // Subtle crimson headlight burst glow at origin
-                    if (headlightPulse.value > 0.01f) {
-                        Canvas(modifier = Modifier.fillMaxSize()) {
-                            drawCircle(
-                                brush = Brush.radialGradient(
-                                    colors = listOf(
-                                        BrandRed.copy(alpha = 0.72f * headlightPulse.value * (1f - blurFraction.value * 0.65f)),
-                                        BrandRed.copy(alpha = 0.22f * headlightPulse.value * (1f - blurFraction.value * 0.7f)),
-                                        Color.Transparent
-                                    ),
-                                    center = Offset(headlightX, headlightY),
-                                    radius = 96.dp.toPx()
-                                ),
-                                center = Offset(headlightX, headlightY),
-                                radius = 96.dp.toPx()
-                            )
-                        }
-                    }
-
-                    // Sharp overlay brand logo flying out of the right red headlight to center overlay
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.TopStart)
-                            .size(logoBoxSize)
-                            .graphicsLayer {
-                                translationX = currentCenterX - (logoPx / 2f)
-                                translationY = currentCenterY - (logoPx / 2f)
-                                scaleX = currentScale
-                                scaleY = currentScale
-                                alpha = logoAlpha
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        // Soft ambient crimson halo behind centered overlay logo
                         Box(
                             modifier = Modifier
-                                .size(logoBoxSize)
-                                .graphicsLayer { alpha = blurFraction.value * 0.55f }
-                                .background(
-                                    Brush.radialGradient(
-                                        colors = listOf(
-                                            BrandRed.copy(alpha = 0.45f),
-                                            Color.Transparent
-                                        )
-                                    ),
-                                    shape = CircleShape
-                                )
-                        )
-                        Image(
-                            painter = painterResource(id = R.drawable.app_brand_logo),
-                            contentDescription = "لوگوی کامیون من",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .size(96.dp)
-                                .shadow(18.dp, RoundedCornerShape(24.dp), ambientColor = BrandRed, spotColor = BrandRed)
-                                .clip(RoundedCornerShape(24.dp))
-                        )
+                                .align(Alignment.TopStart)
+                                .size(slot.sizeDp)
+                                .graphicsLayer {
+                                    translationX = curX - (slotPx / 2f)
+                                    translationY = curY - (slotPx / 2f)
+                                    scaleX = curScale
+                                    scaleY = curScale
+                                    rotationZ = lerp(0f, slot.rotationDeg, easedT)
+                                    alpha = curAlpha
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            BrandLogoMark(
+                                brand = option.brand,
+                                size = slot.sizeDp,
+                                primaryTint = MonochromeWhite,
+                                accentTint = Color(0xFFFFB5B5),
+                                cutoutTextTint = BackgroundMatteBlack
+                            )
+                        }
                     }
                 }
             }
         }
 
-        // 4. Staggered Persian Title, Subtitle & Red/White CTA Overlay (matches Wireframe 1)
+        // Centered App Logo + Title "کامیون من" emerging underneath + Start CTA
         val titleRisePx = with(density) { 18.dp.toPx() }
-        val subtitleRisePx = with(density) { 14.dp.toPx() }
-        val titleBlockTopOffsetPx = with(density) { 4.dp.toPx() }
 
         Box(
             modifier = Modifier
@@ -277,15 +232,51 @@ fun IntroSplashStage(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .widthIn(max = 420.dp)
-                    .graphicsLayer { translationY = titleBlockTopOffsetPx }
+                    .widthIn(max = 400.dp)
             ) {
-                Spacer(modifier = Modifier.height(52.dp))
+                // Centered App Logo (brands emerge from beneath this layer)
+                Box(
+                    modifier = Modifier
+                        .size(126.dp)
+                        .graphicsLayer {
+                            val s = lerp(0.76f, 1.0f, logoReveal.value)
+                            scaleX = s
+                            scaleY = s
+                            alpha = logoReveal.value
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(126.dp)
+                            .background(
+                                Brush.radialGradient(
+                                    colors = listOf(
+                                        BrandRed.copy(alpha = 0.42f),
+                                        Color.Transparent
+                                    )
+                                ),
+                                shape = CircleShape
+                            )
+                    )
+                    Image(
+                        painter = painterResource(id = R.drawable.app_brand_logo),
+                        contentDescription = "لوگوی کامیون من",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .size(106.dp)
+                            .shadow(20.dp, RoundedCornerShape(26.dp), ambientColor = BrandRed, spotColor = BrandRed)
+                            .clip(RoundedCornerShape(26.dp))
+                    )
+                }
 
+                Spacer(modifier = Modifier.height(22.dp))
+
+                // Title "کامیون من" appearing underneath logo
                 Text(
                     text = "کامیون من",
                     style = MaterialTheme.typography.displaySmall.copy(
-                        fontSize = 32.sp,
+                        fontSize = 34.sp,
                         fontWeight = FontWeight.Black
                     ),
                     color = MonochromeWhite,
@@ -305,19 +296,6 @@ fun IntroSplashStage(
                         .clip(RoundedCornerShape(2.dp))
                         .graphicsLayer { alpha = titleReveal.value }
                         .background(BrandRed)
-                )
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                Text(
-                    text = "مدیریت هوشمند سرویس‌ها، مدارک و هزینه‌ها",
-                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
-                    color = MonochromeWhite.copy(alpha = 0.88f),
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.graphicsLayer {
-                        alpha = subtitleReveal.value
-                        translationY = (1f - subtitleReveal.value) * subtitleRisePx
-                    }
                 )
             }
 

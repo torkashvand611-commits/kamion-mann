@@ -137,6 +137,48 @@ fun OnboardingScreen(
                 )
             }
 
+            1 -> {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    BrandCarouselStep(
+                        initialBrandIndex = selectedBrandIndex,
+                        onBrandFocused = { idx ->
+                            if (selectedBrandIndex != idx) selectedBrandIndex = idx
+                        },
+                        onBrandSelectedAndProceed = { idx ->
+                            selectedBrandIndex = idx
+                            errorMessage = null
+                            currentStep = 2
+                        }
+                    )
+
+                    IconButton(
+                        onClick = {
+                            errorMessage = null
+                            currentStep = 0
+                        },
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .safeDrawingPadding()
+                            .padding(horizontal = 18.dp, vertical = 12.dp)
+                            .size(48.dp)
+                            .clip(CircleShape)
+                            .background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.16f))
+                            .border(
+                                1.dp,
+                                androidx.compose.ui.graphics.Color.White.copy(alpha = 0.30f),
+                                CircleShape
+                            )
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Outlined.ArrowForward,
+                            contentDescription = "مرحله قبل",
+                            tint = androidx.compose.ui.graphics.Color.White,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+            }
+
             else -> {
                 val onSurface = MaterialTheme.colorScheme.onSurface
                 val outlineColor = MaterialTheme.colorScheme.outline
@@ -180,17 +222,6 @@ fun OnboardingScreen(
 
                         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                             when (step) {
-                                1 -> BrandCarouselStep(
-                                    initialBrandIndex = selectedBrandIndex,
-                                    onBrandFocused = { idx ->
-                                        if (selectedBrandIndex != idx) selectedBrandIndex = idx
-                                    },
-                                    onBrandSelectedAndProceed = { idx ->
-                                        selectedBrandIndex = idx
-                                        errorMessage = null
-                                        currentStep = 2
-                                    }
-                                )
 
                                 2 -> TruckSpecsStep(
                                     selectedBrand = selectedBrandOption.brand,
