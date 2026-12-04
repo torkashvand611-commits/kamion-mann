@@ -8,84 +8,104 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.example.R
 
-val VazirmatnFontFamily = FontFamily(
-    Font(R.font.vazirmatn, FontWeight.Normal),
-    Font(R.font.vazirmatn, FontWeight.Medium),
-    Font(R.font.vazirmatn, FontWeight.SemiBold),
-    Font(R.font.vazirmatn, FontWeight.Bold),
-    Font(R.font.vazirmatn, FontWeight.ExtraBold)
+val SahelFontFamily = FontFamily(
+    Font(R.font.sahel_light, FontWeight.Light),
+    Font(R.font.sahel, FontWeight.Normal),
+    Font(R.font.sahel, FontWeight.Medium),
+    Font(R.font.sahel_semibold, FontWeight.SemiBold),
+    Font(R.font.sahel_bold, FontWeight.Bold),
+    Font(R.font.sahel_black, FontWeight.ExtraBold),
+    Font(R.font.sahel_black, FontWeight.Black)
 )
 
-// Large, bold, high-contrast typography optimized for quick glances while driving
+// Complete Material 3 Typography backed exclusively by Sahel across all weights and scales
 val MyTruckTypography = Typography(
+    displayLarge = TextStyle(
+        fontFamily = SahelFontFamily,
+        fontWeight = FontWeight.Black,
+        fontSize = 42.sp,
+        lineHeight = 52.sp
+    ),
+    displayMedium = TextStyle(
+        fontFamily = SahelFontFamily,
+        fontWeight = FontWeight.ExtraBold,
+        fontSize = 36.sp,
+        lineHeight = 44.sp
+    ),
     displaySmall = TextStyle(
-        fontFamily = VazirmatnFontFamily,
+        fontFamily = SahelFontFamily,
         fontWeight = FontWeight.ExtraBold,
         fontSize = 30.sp,
         lineHeight = 38.sp
     ),
+    headlineLarge = TextStyle(
+        fontFamily = SahelFontFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 28.sp,
+        lineHeight = 36.sp
+    ),
     headlineMedium = TextStyle(
-        fontFamily = VazirmatnFontFamily,
+        fontFamily = SahelFontFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 24.sp,
         lineHeight = 32.sp
     ),
     headlineSmall = TextStyle(
-        fontFamily = VazirmatnFontFamily,
+        fontFamily = SahelFontFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 20.sp,
         lineHeight = 28.sp
     ),
     titleLarge = TextStyle(
-        fontFamily = VazirmatnFontFamily,
+        fontFamily = SahelFontFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 18.sp,
         lineHeight = 26.sp
     ),
     titleMedium = TextStyle(
-        fontFamily = VazirmatnFontFamily,
+        fontFamily = SahelFontFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 16.sp,
         lineHeight = 24.sp
     ),
     titleSmall = TextStyle(
-        fontFamily = VazirmatnFontFamily,
+        fontFamily = SahelFontFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 14.sp,
         lineHeight = 20.sp
     ),
     bodyLarge = TextStyle(
-        fontFamily = VazirmatnFontFamily,
+        fontFamily = SahelFontFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 16.sp,
         lineHeight = 24.sp
     ),
     bodyMedium = TextStyle(
-        fontFamily = VazirmatnFontFamily,
+        fontFamily = SahelFontFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 14.sp,
         lineHeight = 21.sp
     ),
     bodySmall = TextStyle(
-        fontFamily = VazirmatnFontFamily,
+        fontFamily = SahelFontFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 12.sp,
         lineHeight = 18.sp
     ),
     labelLarge = TextStyle(
-        fontFamily = VazirmatnFontFamily,
+        fontFamily = SahelFontFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 15.sp,
         lineHeight = 20.sp
     ),
     labelMedium = TextStyle(
-        fontFamily = VazirmatnFontFamily,
+        fontFamily = SahelFontFamily,
         fontWeight = FontWeight.Medium,
         fontSize = 13.sp,
         lineHeight = 18.sp
     ),
     labelSmall = TextStyle(
-        fontFamily = VazirmatnFontFamily,
+        fontFamily = SahelFontFamily,
         fontWeight = FontWeight.Medium,
         fontSize = 11.sp,
         lineHeight = 16.sp
