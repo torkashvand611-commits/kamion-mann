@@ -9,6 +9,7 @@ import com.example.domain.TrailerType
 import com.example.domain.TruckCalculators
 import com.example.domain.TruckCatalog
 import com.example.domain.TruckPartType
+import com.example.ui.components.OnboardingBrandCatalog
 import com.example.util.JalaliCalendar
 import com.example.util.JalaliDate
 import com.example.util.formatKm
@@ -17,6 +18,7 @@ import com.example.util.toEnglishDigits
 import com.example.util.toPersianDigits
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.concurrent.TimeUnit
@@ -110,5 +112,16 @@ class TruckDomainTests {
         val toman = formatToman(4_500_000L)
         assertTrue(toman.contains("تومان"))
         assertTrue(toman.contains(","))
+    }
+
+    @Test
+    fun brandLogoCatalog_mapsRealDrawablesForGridBrands() {
+        val gridBrands = listOf(
+            "ولوو", "اسکانیا", "مرسدس بنز", "داف", "مان", "رنو", "ایویکو",
+            "فاو (FAW)", "دانگ‌فنگ", "فوتون", "جک (JAC)", "شک‌موتو", "سی‌اندسی (C&C)"
+        )
+        gridBrands.forEach { brand ->
+            assertNotNull("Missing real logo drawable for $brand", OnboardingBrandCatalog.brandLogoDrawableRes(brand))
+        }
     }
 }

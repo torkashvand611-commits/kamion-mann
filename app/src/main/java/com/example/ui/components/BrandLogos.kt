@@ -1,6 +1,8 @@
 package com.example.ui.components
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
@@ -17,10 +19,13 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -219,6 +224,23 @@ object OnboardingBrandCatalog {
             it.brand == brand || it.subtitleFa == brand || it.englishTitle.equals(brand, ignoreCase = true)
         }?.englishTitle ?: brand.uppercase()
     }
+    @DrawableRes
+    fun brandLogoDrawableRes(brand: String): Int? = when (brand) {
+        "ولوو" -> R.drawable.logo_brand_volvo
+        "اسکانیا" -> R.drawable.logo_brand_scania
+        "مرسدس بنز" -> R.drawable.logo_brand_mercedes
+        "داف" -> R.drawable.logo_brand_daf
+        "مان" -> R.drawable.logo_brand_man
+        "رنو" -> R.drawable.logo_brand_renault
+        "ایویکو" -> R.drawable.logo_brand_iveco
+        "فاو (FAW)" -> R.drawable.logo_brand_faw
+        "دانگ‌فنگ" -> R.drawable.logo_brand_dongfeng
+        "فوتون" -> R.drawable.logo_brand_foton
+        "جک (JAC)" -> R.drawable.logo_brand_jac
+        "شک‌موتو" -> R.drawable.logo_brand_shacman
+        "سی‌اندسی (C&C)" -> R.drawable.logo_brand_cc
+        else -> null
+    }
 }
 
 @Composable
@@ -228,12 +250,24 @@ fun BrandLogoMark(
     size: Dp = 96.dp,
     primaryTint: Color = MaterialTheme.colorScheme.onSurface,
     accentTint: Color = MaterialTheme.colorScheme.primary,
-    cutoutTextTint: Color = MaterialTheme.colorScheme.background
+    cutoutTextTint: Color = MaterialTheme.colorScheme.background,
+    useRealImage: Boolean = true
 ) {
+    val realDrawableRes = if (useRealImage) OnboardingBrandCatalog.brandLogoDrawableRes(brand) else null
+
     Box(
         modifier = modifier.size(size),
         contentAlignment = Alignment.Center
     ) {
+        if (realDrawableRes != null) {
+            Image(
+                painter = painterResource(id = realDrawableRes),
+                contentDescription = "لوگوی $brand",
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxSize()
+            )
+            return@Box
+        }
         when (brand) {
             "ولوو" -> {
                 // 1. Volvo Iron Mark: circular ring + diagonal upper-right arrow + horizontal crossbar

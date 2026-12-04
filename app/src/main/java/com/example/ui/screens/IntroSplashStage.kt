@@ -226,7 +226,8 @@ fun IntroSplashStage(
                                 size = slot.sizeDp,
                                 primaryTint = markTint,
                                 accentTint = if (slot.ny > 0.72f) BrandRed else WarmAmber,
-                                cutoutTextTint = BrandRed
+                                cutoutTextTint = BrandRed,
+                                useRealImage = false
                             )
                         }
                     }

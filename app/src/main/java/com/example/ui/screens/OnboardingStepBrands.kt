@@ -141,13 +141,29 @@ fun BrandCarouselStep(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
-                    BrandLogoMark(
-                        brand = option.brand,
-                        size = 148.dp,
-                        primaryTint = MonochromeWhite,
-                        accentTint = WarmAmber,
-                        cutoutTextTint = Color(0xFF9E0E10)
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(188.dp)
+                            .background(
+                                Brush.radialGradient(
+                                    colors = listOf(
+                                        MonochromeWhite.copy(alpha = 0.96f),
+                                        MonochromeWhite.copy(alpha = 0.78f),
+                                        MonochromeWhite.copy(alpha = 0.22f),
+                                        Color.Transparent
+                                    )
+                                )
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        BrandLogoMark(
+                            brand = option.brand,
+                            size = 134.dp,
+                            primaryTint = NavyInk,
+                            accentTint = BrandRed,
+                            cutoutTextTint = MonochromeWhite
+                        )
+                    }
                     Spacer(modifier = Modifier.height(18.dp))
                     Text(
                         text = option.englishTitle,
