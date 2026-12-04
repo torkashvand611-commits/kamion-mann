@@ -116,12 +116,9 @@ class TruckDomainTests {
 
     @Test
     fun brandLogoCatalog_mapsRealDrawablesForGridBrands() {
-        val gridBrands = listOf(
-            "ولوو", "اسکانیا", "مرسدس بنز", "داف", "مان", "رنو", "ایویکو",
-            "فاو (FAW)", "دانگ‌فنگ", "فوتون", "جک (JAC)", "شک‌موتو", "سی‌اندسی (C&C)"
-        )
-        gridBrands.forEach { brand ->
-            assertNotNull("Missing real logo drawable for $brand", OnboardingBrandCatalog.brandLogoDrawableRes(brand))
+        assertEquals(16, OnboardingBrandCatalog.options.size)
+        OnboardingBrandCatalog.options.forEach { option ->
+            assertNotNull("Missing real logo drawable for ${option.brand}", OnboardingBrandCatalog.brandLogoDrawableRes(option.brand))
         }
     }
 }

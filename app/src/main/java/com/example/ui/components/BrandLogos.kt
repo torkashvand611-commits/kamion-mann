@@ -237,7 +237,10 @@ object OnboardingBrandCatalog {
         "دانگ‌فنگ" -> R.drawable.logo_brand_dongfeng
         "فوتون" -> R.drawable.logo_brand_foton
         "جک (JAC)" -> R.drawable.logo_brand_jac
+        "امپاور" -> R.drawable.logo_brand_empower
+        "دیما" -> R.drawable.logo_brand_dima
         "شک‌موتو" -> R.drawable.logo_brand_shacman
+        "دایون" -> R.drawable.logo_brand_dayun
         "سی‌اندسی (C&C)" -> R.drawable.logo_brand_cc
         else -> null
     }
