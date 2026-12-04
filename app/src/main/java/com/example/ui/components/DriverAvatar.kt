@@ -141,112 +141,116 @@ private fun PresetAvatarArtwork(
         val h = size.height
         val cx = w / 2f
         val cy = h / 2f
-        val stroke = (w * 0.055f).coerceAtLeast(1.8f)
+        val stroke = (w * 0.056f).coerceAtLeast(2.0f)
+        val navy = Color(0xFF003049)
+        val warmAmber = Color(0xFFFCBF49)
+        val warmOrange = Color(0xFFF77F00)
 
         when (avatarId) {
             "driver_cap" -> {
-                // Driver with red trucker cap
-                drawCircle(primaryTint.copy(alpha = 0.08f), w * 0.44f, Offset(cx, cy))
-                // Shoulders
-                drawArc(
-                    color = primaryTint,
-                    startAngle = 200f,
-                    sweepAngle = 140f,
-                    useCenter = false,
-                    topLeft = Offset(w * 0.18f, h * 0.64f),
-                    size = Size(w * 0.64f, h * 0.56f),
-                    style = Stroke(stroke * 1.1f, cap = StrokeCap.Round)
-                )
-                // Head
-                drawCircle(primaryTint, w * 0.17f, Offset(cx, h * 0.44f), style = Stroke(stroke))
-                // Cap dome + visor in crimson red
-                drawArc(
-                    color = accentTint,
-                    startAngle = 180f,
-                    sweepAngle = 180f,
-                    useCenter = true,
-                    topLeft = Offset(cx - w * 0.19f, h * 0.21f),
-                    size = Size(w * 0.38f, h * 0.28f)
-                )
+                // Highway horizon & Twin-lane Ribbon Emblem
+                drawCircle(navy.copy(alpha = 0.08f), w * 0.44f, Offset(cx, cy))
+                drawCircle(warmAmber.copy(alpha = 0.85f), w * 0.09f, Offset(w * 0.68f, h * 0.30f))
+                val road = Path().apply {
+                    moveTo(w * 0.28f, h * 0.80f)
+                    quadraticTo(w * 0.42f, h * 0.46f, w * 0.56f, h * 0.24f)
+                    moveTo(w * 0.72f, h * 0.80f)
+                    quadraticTo(w * 0.60f, h * 0.50f, w * 0.60f, h * 0.26f)
+                }
+                drawPath(road, navy, style = Stroke(stroke * 1.15f, cap = StrokeCap.Round))
                 drawLine(
                     color = accentTint,
-                    start = Offset(cx - w * 0.18f, h * 0.35f),
-                    end = Offset(cx + w * 0.26f, h * 0.35f),
-                    strokeWidth = stroke * 1.15f,
+                    start = Offset(w * 0.48f, h * 0.74f),
+                    end = Offset(w * 0.54f, h * 0.50f),
+                    strokeWidth = stroke * 0.9f,
                     cap = StrokeCap.Round
                 )
             }
 
             "driver_glasses" -> {
-                // Cool trucker with shades
-                drawCircle(accentTint.copy(alpha = 0.10f), w * 0.44f, Offset(cx, cy))
-                drawArc(
-                    color = primaryTint,
-                    startAngle = 200f,
-                    sweepAngle = 140f,
-                    useCenter = false,
-                    topLeft = Offset(w * 0.18f, h * 0.65f),
-                    size = Size(w * 0.64f, h * 0.54f),
-                    style = Stroke(stroke * 1.1f, cap = StrokeCap.Round)
+                // Cabover Front Silhouette Emblem with Twin Crimson DRLs
+                drawCircle(navy.copy(alpha = 0.08f), w * 0.44f, Offset(cx, cy))
+                val cab = Path().apply {
+                    moveTo(w * 0.26f, h * 0.30f)
+                    lineTo(w * 0.74f, h * 0.30f)
+                    lineTo(w * 0.78f, h * 0.72f)
+                    lineTo(w * 0.22f, h * 0.72f)
+                    close()
+                }
+                drawPath(cab, primaryTint, style = Stroke(stroke, join = StrokeJoin.Round))
+                // Windshield
+                drawRoundRect(
+                    color = navy.copy(alpha = 0.25f),
+                    topLeft = Offset(w * 0.30f, h * 0.36f),
+                    size = Size(w * 0.40f, h * 0.16f),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(3f, 3f)
                 )
-                drawCircle(primaryTint, w * 0.18f, Offset(cx, h * 0.43f), style = Stroke(stroke))
-                // Sunglasses lenses
-                drawRect(accentTint, Offset(cx - w * 0.15f, h * 0.38f), Size(w * 0.12f, h * 0.08f))
-                drawRect(accentTint, Offset(cx + w * 0.03f, h * 0.38f), Size(w * 0.12f, h * 0.08f))
-                drawLine(primaryTint, Offset(cx - w * 0.03f, h * 0.41f), Offset(cx + w * 0.03f, h * 0.41f), stroke * 0.8f)
+                // Twin V-shaped DRL headlights in BrandRed
+                drawLine(accentTint, Offset(w * 0.27f, h * 0.62f), Offset(w * 0.38f, h * 0.65f), stroke * 1.1f, cap = StrokeCap.Round)
+                drawLine(accentTint, Offset(w * 0.73f, h * 0.62f), Offset(w * 0.62f, h * 0.65f), stroke * 1.1f, cap = StrokeCap.Round)
             }
 
             "driver_captain" -> {
-                // Bold emblem avatar in Red & White/Black
+                // Crimson Heavy Fleet Crest + Winged V
                 drawCircle(accentTint, w * 0.44f, Offset(cx, cy))
-                drawCircle(MonochromeWhite, w * 0.14f, Offset(cx, h * 0.37f))
-                drawArc(
-                    color = MonochromeWhite,
-                    startAngle = 200f,
-                    sweepAngle = 140f,
-                    useCenter = true,
-                    topLeft = Offset(w * 0.20f, h * 0.58f),
-                    size = Size(w * 0.60f, h * 0.50f)
-                )
+                drawCircle(MonochromeWhite.copy(alpha = 0.35f), w * 0.36f, Offset(cx, cy), style = Stroke(stroke * 0.65f))
+                val wing = Path().apply {
+                    moveTo(w * 0.28f, h * 0.40f)
+                    lineTo(cx, h * 0.66f)
+                    lineTo(w * 0.72f, h * 0.40f)
+                }
+                drawPath(wing, MonochromeWhite, style = Stroke(stroke * 1.3f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                drawCircle(warmAmber, w * 0.065f, Offset(cx, h * 0.33f))
             }
 
             "driver_steering" -> {
-                // Steering wheel trucker avatar
-                drawCircle(primaryTint, w * 0.36f, Offset(cx, cy), style = Stroke(stroke * 1.3f))
+                // Precision Steering Wheel Emblem
+                drawCircle(primaryTint.copy(alpha = 0.07f), w * 0.44f, Offset(cx, cy))
+                drawCircle(primaryTint, w * 0.34f, Offset(cx, cy), style = Stroke(stroke * 1.3f))
                 drawCircle(accentTint, w * 0.09f, Offset(cx, cy))
-                drawLine(primaryTint, Offset(cx - w * 0.32f, cy - h * 0.02f), Offset(cx + w * 0.32f, cy - h * 0.02f), stroke * 1.1f, cap = StrokeCap.Round)
-                drawLine(primaryTint, Offset(cx, cy + h * 0.08f), Offset(cx, cy + h * 0.34f), stroke * 1.1f, cap = StrokeCap.Round)
+                drawLine(primaryTint, Offset(cx - w * 0.30f, cy - h * 0.02f), Offset(cx + w * 0.30f, cy - h * 0.02f), stroke * 1.05f, cap = StrokeCap.Round)
+                drawLine(primaryTint, Offset(cx, cy + h * 0.09f), Offset(cx, cy + h * 0.32f), stroke * 1.05f, cap = StrokeCap.Round)
             }
 
             "driver_flame" -> {
-                // Highway shield star
-                drawCircle(MonochromeBlack, w * 0.44f, Offset(cx, cy))
+                // Deep Navy Armor Shield with Gold/Red Core
+                drawCircle(navy, w * 0.44f, Offset(cx, cy))
                 val shield = Path().apply {
-                    moveTo(cx, h * 0.20f)
-                    lineTo(w * 0.74f, h * 0.34f)
-                    lineTo(w * 0.66f, h * 0.72f)
-                    lineTo(cx, h * 0.84f)
-                    lineTo(w * 0.34f, h * 0.72f)
-                    lineTo(w * 0.26f, h * 0.34f)
+                    moveTo(cx, h * 0.21f)
+                    lineTo(w * 0.74f, h * 0.35f)
+                    lineTo(w * 0.66f, h * 0.71f)
+                    lineTo(cx, h * 0.83f)
+                    lineTo(w * 0.34f, h * 0.71f)
+                    lineTo(w * 0.26f, h * 0.35f)
                     close()
                 }
-                drawPath(shield, accentTint, style = Stroke(stroke * 1.05f, join = StrokeJoin.Round))
-                drawCircle(MonochromeWhite, w * 0.09f, Offset(cx, cy))
+                drawPath(shield, warmAmber, style = Stroke(stroke * 1.05f, join = StrokeJoin.Round))
+                drawLine(accentTint, Offset(cx - w * 0.11f, cy + h * 0.04f), Offset(cx, cy - h * 0.08f), stroke * 1.15f, cap = StrokeCap.Round)
+                drawLine(accentTint, Offset(cx, cy - h * 0.08f), Offset(cx + w * 0.11f, cy + h * 0.04f), stroke * 1.15f, cap = StrokeCap.Round)
             }
 
             else -> {
-                // driver_classic: Clean minimal user silhouette with crimson accent ring
-                drawCircle(accentTint.copy(alpha = 0.09f), w * 0.44f, Offset(cx, cy))
-                drawCircle(primaryTint, w * 0.145f, Offset(cx, h * 0.37f), style = Stroke(stroke * 1.05f))
-                drawArc(
-                    color = accentTint,
-                    startAngle = 200f,
-                    sweepAngle = 140f,
-                    useCenter = false,
-                    topLeft = Offset(w * 0.20f, h * 0.57f),
-                    size = Size(w * 0.60f, h * 0.52f),
-                    style = Stroke(stroke * 1.15f, cap = StrokeCap.Round)
-                )
+                // driver_classic: Refined Hexagonal Compass Crest
+                drawCircle(navy.copy(alpha = 0.07f), w * 0.44f, Offset(cx, cy))
+                val r = w * 0.34f
+                val hex = Path()
+                for (i in 0..5) {
+                    val angle = Math.toRadians(60.0 * i - 30.0)
+                    val px = cx + (r * kotlin.math.cos(angle)).toFloat()
+                    val py = cy + (r * kotlin.math.sin(angle)).toFloat()
+                    if (i == 0) hex.moveTo(px, py) else hex.lineTo(px, py)
+                }
+                hex.close()
+                drawPath(hex, navy, style = Stroke(stroke, join = StrokeJoin.Round))
+                val diamond = Path().apply {
+                    moveTo(cx, cy - r * 0.56f)
+                    lineTo(cx + r * 0.30f, cy)
+                    lineTo(cx, cy + r * 0.56f)
+                    lineTo(cx - r * 0.30f, cy)
+                    close()
+                }
+                drawPath(diamond, warmOrange, style = Stroke(stroke * 0.85f, join = StrokeJoin.Round))
+                drawCircle(accentTint, w * 0.065f, Offset(cx, cy))
             }
         }
     }

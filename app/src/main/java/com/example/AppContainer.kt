@@ -14,5 +14,5 @@ class AppContainer(context: Context) {
     val repository: TruckRepository by lazy { LocalTruckRepository(database.truckDao()) }
     val preferences: UserPreferencesRepository by lazy { UserPreferencesRepository(appContext) }
     val backupManager: BackupManager by lazy { BackupManager(appContext, database) }
-    val aiRepository: TruckAiRepository by lazy { TruckAiRepository() }
+    val aiRepository: TruckAiRepository by lazy { TruckAiRepository(appContext) }
 }

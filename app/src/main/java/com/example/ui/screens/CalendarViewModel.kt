@@ -30,7 +30,7 @@ import kotlinx.coroutines.flow.stateIn
 import java.util.concurrent.TimeUnit
 
 enum class CalendarEventType(val label: String, val dotColor: Color) {
-    SERVICE("سرویس", Color(0xFF71717A)),
+    SERVICE("سرویس", Color(0xFF0284C7)),
     DOCUMENT("مدارک", StatusOverdueRed),
     EXPENSE("هزینه", StatusSoonYellow),
     INCOME("درآمد", StatusNormalGreen)

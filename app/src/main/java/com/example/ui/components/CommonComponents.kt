@@ -89,7 +89,7 @@ import com.example.util.toPersianDigits
 import kotlin.math.roundToInt
 
 /**
- * Calm monochrome studio canvas with subtle depth in both Light (white/off-white) and Dark (obsidian/charcoal) modes.
+ * Frosted glass studio canvas with soft Warm Autumn Glow ambient gradients in Light Mode and subtle depth in Dark Mode.
  */
 @Composable
 fun StudioAtmosphereBox(
@@ -104,15 +104,61 @@ fun StudioAtmosphereBox(
             .fillMaxSize()
             .background(bgColor)
             .drawBehind {
-                if (!isLight) {
+                if (isLight) {
+                    // Warm cream & amber ambient glow at top-end
                     drawRect(
                         brush = Brush.radialGradient(
                             colors = listOf(
-                                Color.White.copy(alpha = 0.035f),
+                                Color(0xFFEAE2B7).copy(alpha = 0.42f),
+                                Color(0xFFFCBF49).copy(alpha = 0.14f),
                                 Color.Transparent
                             ),
-                            center = Offset(size.width * 0.5f, size.height * 0.12f),
-                            radius = size.maxDimension * 0.65f
+                            center = Offset(size.width * 0.85f, size.height * 0.08f),
+                            radius = size.maxDimension * 0.55f
+                        )
+                    )
+                    // Soft crimson blush at top-start
+                    drawRect(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                Color(0xFFD62828).copy(alpha = 0.09f),
+                                Color(0xFFF77F00).copy(alpha = 0.06f),
+                                Color.Transparent
+                            ),
+                            center = Offset(size.width * 0.12f, size.height * 0.18f),
+                            radius = size.maxDimension * 0.50f
+                        )
+                    )
+                    // Subtle deep-navy cool frost near lower half
+                    drawRect(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                Color(0xFF003049).copy(alpha = 0.07f),
+                                Color.Transparent
+                            ),
+                            center = Offset(size.width * 0.5f, size.height * 0.78f),
+                            radius = size.maxDimension * 0.60f
+                        )
+                    )
+                } else {
+                    drawRect(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                Color(0xFF003049).copy(alpha = 0.28f),
+                                Color.Transparent
+                            ),
+                            center = Offset(size.width * 0.82f, size.height * 0.10f),
+                            radius = size.maxDimension * 0.58f
+                        )
+                    )
+                    drawRect(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                Color(0xFFD62828).copy(alpha = 0.09f),
+                                Color.Transparent
+                            ),
+                            center = Offset(size.width * 0.15f, size.height * 0.25f),
+                            radius = size.maxDimension * 0.45f
                         )
                     )
                 }
@@ -128,24 +174,37 @@ fun MatteCard(
     modifier: Modifier = Modifier,
     containerColor: Color = MaterialTheme.colorScheme.surface,
     borderColor: Color = MaterialTheme.colorScheme.outline,
-    cornerRadius: Dp = 16.dp,
+    cornerRadius: Dp = 18.dp,
+    shadowElevation: Dp? = null,
     onClick: (() -> Unit)? = null,
     contentPadding: PaddingValues = PaddingValues(20.dp),
     content: @Composable ColumnScope.() -> Unit
 ) {
     val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
+    val resolvedElevation = shadowElevation ?: if (isLight) 7.dp else 3.dp
     val shape = RoundedCornerShape(cornerRadius)
+    val resolvedBorder = when {
+        borderColor == Color.Transparent -> null
+        isLight -> BorderStroke(1.dp, Color.White.copy(alpha = 0.85f))
+        else -> BorderStroke(1.dp, borderColor)
+    }
     Surface(
         modifier = modifier
+            .shadow(
+                elevation = resolvedElevation,
+                shape = shape,
+                ambientColor = Color(0xFF003049).copy(alpha = if (isLight) 0.14f else 0.40f),
+                spotColor = Color(0xFF003049).copy(alpha = if (isLight) 0.16f else 0.45f)
+            )
             .clip(shape)
             .then(
                 if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
             ),
         shape = shape,
         color = containerColor,
-        border = if (borderColor != Color.Transparent) BorderStroke(1.dp, borderColor) else null,
+        border = resolvedBorder,
         tonalElevation = 0.dp,
-        shadowElevation = if (isLight) 1.5.dp else 0.dp
+        shadowElevation = 0.dp
     ) {
         Column(
             modifier = Modifier.padding(contentPadding),
@@ -158,21 +217,28 @@ fun MatteCard(
 fun MatteSubCard(
     modifier: Modifier = Modifier,
     containerColor: Color = MaterialTheme.colorScheme.surfaceVariant,
-    cornerRadius: Dp = 12.dp,
+    cornerRadius: Dp = 14.dp,
     onClick: (() -> Unit)? = null,
     contentPadding: PaddingValues = PaddingValues(14.dp),
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
     val shape = RoundedCornerShape(cornerRadius)
     Surface(
         modifier = modifier
+            .shadow(
+                elevation = if (isLight) 2.5.dp else 1.dp,
+                shape = shape,
+                ambientColor = Color(0xFF003049).copy(alpha = if (isLight) 0.10f else 0.30f),
+                spotColor = Color(0xFF003049).copy(alpha = if (isLight) 0.12f else 0.35f)
+            )
             .clip(shape)
             .then(
                 if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
             ),
         shape = shape,
         color = containerColor,
-        border = BorderStroke(0.6.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f)),
+        border = BorderStroke(0.75.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.75f)),
         tonalElevation = 0.dp,
         shadowElevation = 0.dp
     ) {
@@ -189,15 +255,15 @@ fun TintedIconBadge(
     contentDescription: String?,
     modifier: Modifier = Modifier,
     tint: Color = MaterialTheme.colorScheme.onSurface,
-    badgeSize: Dp = 36.dp,
-    iconSize: Dp = 19.dp
+    badgeSize: Dp = 38.dp,
+    iconSize: Dp = 20.dp
 ) {
     val isNeutral = tint == MaterialTheme.colorScheme.onSurface || tint == MaterialTheme.colorScheme.primary
     Box(
         modifier = modifier
             .size(badgeSize)
-            .clip(RoundedCornerShape(10.dp))
-            .background(tint.copy(alpha = if (isNeutral) 0.08f else 0.13f)),
+            .clip(RoundedCornerShape(11.dp))
+            .background(tint.copy(alpha = if (isNeutral) 0.09f else 0.14f)),
         contentAlignment = Alignment.Center
     ) {
         Icon(
@@ -209,15 +275,70 @@ fun TintedIconBadge(
     }
 }
 
+/**
+ * Thicker smooth remaining-life bar: starts bright Green when freshly serviced, shifts through
+ * Warm Amber/Orange as due threshold nears, and turns strong Crimson Red when due/overdue.
+ */
+@Composable
+fun ServiceHealthBar(
+    usageProgress: Float,
+    status: PartStatus,
+    modifier: Modifier = Modifier
+) {
+    val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
+    val trackColor = if (isLight) {
+        Color(0xFFE5E8F0)
+    } else {
+        Color(0xFF252C38)
+    }
+    // Remaining life fraction: freshly serviced -> 1.0 (full green); approaching due -> smaller; overdue -> 0.16 red warning bar
+    val remaining = if (status == PartStatus.OVERDUE) {
+        0.16f
+    } else {
+        (1f - usageProgress.coerceIn(0f, 0.92f)).coerceIn(0.14f, 1f)
+    }
+
+    val barBrush = when (status) {
+        PartStatus.NORMAL -> Brush.horizontalGradient(
+            colors = listOf(Color(0xFF059669), Color(0xFF10B981), Color(0xFF34D399))
+        )
+        PartStatus.SOON -> Brush.horizontalGradient(
+            colors = listOf(Color(0xFFF77F00), Color(0xFFFCBF49))
+        )
+        PartStatus.DUE -> Brush.horizontalGradient(
+            colors = listOf(Color(0xFFD62828), Color(0xFFF77F00))
+        )
+        PartStatus.OVERDUE -> Brush.horizontalGradient(
+            colors = listOf(Color(0xFFA81C1C), Color(0xFFD62828))
+        )
+    }
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(12.dp)
+            .clip(RoundedCornerShape(999.dp))
+            .background(trackColor)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(remaining)
+                .height(12.dp)
+                .clip(RoundedCornerShape(999.dp))
+                .background(barBrush)
+        )
+    }
+}
+
 @Composable
 fun SegmentedTickProgressBar(
     progress: Float,
     activeColor: Color,
     modifier: Modifier = Modifier,
-    tickCount: Int = 30
+    tickCount: Int = 26
 ) {
     val inactiveColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.65f)
-    val filledCount = (progress.coerceIn(0.04f, 1f) * tickCount).roundToInt().coerceIn(1, tickCount)
+    val filledCount = (progress.coerceIn(0.05f, 1f) * tickCount).roundToInt().coerceIn(1, tickCount)
     Canvas(
         modifier = modifier
             .fillMaxWidth()
@@ -225,7 +346,7 @@ fun SegmentedTickProgressBar(
     ) {
         val totalWidth = size.width
         val slotWidth = totalWidth / tickCount
-        val barWidth = (slotWidth * 0.42f).coerceAtLeast(2.2f)
+        val barWidth = (slotWidth * 0.48f).coerceAtLeast(2.6f)
         val barHeight = size.height
         for (i in 0 until tickCount) {
             val visualIndexFromRight = tickCount - 1 - i
@@ -258,7 +379,7 @@ fun OrangePrimaryButton(
         modifier = modifier
             .heightIn(min = 48.dp)
             .then(if (testTag != null) Modifier.testTag(testTag) else Modifier),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(13.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = containerColor,
             contentColor = contentColor,
@@ -266,7 +387,7 @@ fun OrangePrimaryButton(
             disabledContentColor = contentColor.copy(alpha = 0.7f)
         ),
         elevation = ButtonDefaults.buttonElevation(
-            defaultElevation = 0.dp,
+            defaultElevation = 2.dp,
             pressedElevation = 0.dp
         )
     ) {
@@ -332,7 +453,7 @@ fun MatteTextField(
         singleLine = singleLine,
         isError = isError,
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(13.dp),
         colors = OutlinedTextFieldDefaults.colors(
             focusedContainerColor = containerFill,
             unfocusedContainerColor = containerFill,
@@ -360,8 +481,8 @@ fun StatusPillBadge(
 ) {
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(8.dp))
-            .background(status.color.copy(alpha = 0.11f))
+            .clip(RoundedCornerShape(9.dp))
+            .background(status.color.copy(alpha = 0.13f))
             .padding(horizontal = 9.dp, vertical = 4.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -383,6 +504,110 @@ fun StatusPillBadge(
     }
 }
 
+/**
+ * Custom rounded-stroke outline icons for bottom navigation (matching friendly thick-stroke minimalist style).
+ */
+@Composable
+private fun RoundedNavIcon(
+    tab: BottomNavTab,
+    tint: Color,
+    isSelected: Boolean,
+    modifier: Modifier = Modifier
+) {
+    Canvas(modifier = modifier.size(23.dp)) {
+        val w = size.width
+        val h = size.height
+        val stroke = androidx.compose.ui.graphics.drawscope.Stroke(
+            width = if (isSelected) 2.5.dp.toPx() else 2.2.dp.toPx(),
+            cap = androidx.compose.ui.graphics.StrokeCap.Round,
+            join = androidx.compose.ui.graphics.StrokeJoin.Round
+        )
+
+        when (tab) {
+            BottomNavTab.HOME -> {
+                val path = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(w * 0.15f, h * 0.44f)
+                    quadraticTo(w * 0.50f, h * 0.08f, w * 0.85f, h * 0.44f)
+                    lineTo(w * 0.85f, h * 0.76f)
+                    quadraticTo(w * 0.85f, h * 0.88f, w * 0.72f, h * 0.88f)
+                    lineTo(w * 0.28f, h * 0.88f)
+                    quadraticTo(w * 0.15f, h * 0.88f, w * 0.15f, h * 0.76f)
+                    close()
+                }
+                if (isSelected) {
+                    drawPath(path, tint.copy(alpha = 0.22f))
+                }
+                drawPath(path, tint, style = stroke)
+                // Inner rounded doorway
+                drawRoundRect(
+                    color = tint,
+                    topLeft = Offset(w * 0.39f, h * 0.54f),
+                    size = Size(w * 0.22f, h * 0.34f),
+                    cornerRadius = CornerRadius(w * 0.11f, w * 0.11f),
+                    style = stroke
+                )
+            }
+
+            BottomNavTab.CALENDAR -> {
+                if (isSelected) {
+                    drawRoundRect(
+                        color = tint.copy(alpha = 0.20f),
+                        topLeft = Offset(w * 0.14f, h * 0.20f),
+                        size = Size(w * 0.72f, h * 0.68f),
+                        cornerRadius = CornerRadius(w * 0.18f, w * 0.18f)
+                    )
+                }
+                drawRoundRect(
+                    color = tint,
+                    topLeft = Offset(w * 0.14f, h * 0.20f),
+                    size = Size(w * 0.72f, h * 0.68f),
+                    cornerRadius = CornerRadius(w * 0.18f, w * 0.18f),
+                    style = stroke
+                )
+                drawLine(tint, Offset(w * 0.33f, h * 0.10f), Offset(w * 0.33f, h * 0.25f), strokeWidth = stroke.width, cap = stroke.cap)
+                drawLine(tint, Offset(w * 0.67f, h * 0.10f), Offset(w * 0.67f, h * 0.25f), strokeWidth = stroke.width, cap = stroke.cap)
+                drawLine(tint, Offset(w * 0.16f, h * 0.43f), Offset(w * 0.84f, h * 0.43f), strokeWidth = stroke.width, cap = stroke.cap)
+                drawCircle(tint, radius = w * 0.06f, center = Offset(w * 0.50f, h * 0.65f))
+            }
+
+            BottomNavTab.FINANCE -> {
+                if (isSelected) {
+                    drawRoundRect(
+                        color = tint.copy(alpha = 0.20f),
+                        topLeft = Offset(w * 0.12f, h * 0.22f),
+                        size = Size(w * 0.76f, h * 0.58f),
+                        cornerRadius = CornerRadius(w * 0.18f, w * 0.18f)
+                    )
+                }
+                drawRoundRect(
+                    color = tint,
+                    topLeft = Offset(w * 0.12f, h * 0.22f),
+                    size = Size(w * 0.76f, h * 0.58f),
+                    cornerRadius = CornerRadius(w * 0.18f, w * 0.18f),
+                    style = stroke
+                )
+                drawLine(tint, Offset(w * 0.14f, h * 0.44f), Offset(w * 0.86f, h * 0.44f), strokeWidth = stroke.width, cap = stroke.cap)
+                drawLine(tint, Offset(w * 0.60f, h * 0.63f), Offset(w * 0.74f, h * 0.63f), strokeWidth = stroke.width, cap = stroke.cap)
+            }
+
+            BottomNavTab.PROFILE -> {
+                val headCenter = Offset(w * 0.50f, h * 0.33f)
+                if (isSelected) {
+                    drawCircle(tint.copy(alpha = 0.22f), radius = w * 0.17f, center = headCenter)
+                }
+                drawCircle(tint, radius = w * 0.17f, center = headCenter, style = stroke)
+                val body = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(w * 0.20f, h * 0.86f)
+                    cubicTo(w * 0.20f, h * 0.60f, w * 0.80f, h * 0.60f, w * 0.80f, h * 0.86f)
+                }
+                drawPath(body, tint, style = stroke)
+            }
+
+            BottomNavTab.ASSISTANT -> Unit
+        }
+    }
+}
+
 @Composable
 fun FloatingBottomPillBar(
     currentTab: BottomNavTab,
@@ -390,33 +615,42 @@ fun FloatingBottomPillBar(
     modifier: Modifier = Modifier
 ) {
     val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
-    val pillBg = MaterialTheme.colorScheme.surface
-    val activeChipBg = MaterialTheme.colorScheme.onSurface
-    val activeChipContent = MaterialTheme.colorScheme.surface
-    val inactiveTint = MaterialTheme.colorScheme.onSurface
+    val pillBg = if (isLight) Color.White.copy(alpha = 0.92f) else MaterialTheme.colorScheme.surface.copy(alpha = 0.94f)
+    val activeChipBg = MaterialTheme.colorScheme.secondary // Deep Navy on light, White on dark
+    val activeChipContent = MaterialTheme.colorScheme.onSecondary
+    val inactiveTint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.80f)
     val bgColor = MaterialTheme.colorScheme.background
 
     Box(
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 18.dp, vertical = 10.dp),
+            .padding(horizontal = 20.dp, vertical = 10.dp),
         contentAlignment = Alignment.BottomCenter
     ) {
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(60.dp),
-            shape = RoundedCornerShape(30.dp),
+                .height(62.dp)
+                .shadow(
+                    elevation = if (isLight) 12.dp else 6.dp,
+                    shape = RoundedCornerShape(31.dp),
+                    ambientColor = Color(0xFF003049).copy(alpha = 0.18f),
+                    spotColor = Color(0xFF003049).copy(alpha = 0.22f)
+                ),
+            shape = RoundedCornerShape(31.dp),
             color = pillBg,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+            border = BorderStroke(
+                width = 1.dp,
+                color = if (isLight) Color.White.copy(alpha = 0.9f) else MaterialTheme.colorScheme.outline
+            ),
             tonalElevation = 0.dp,
-            shadowElevation = if (isLight) 8.dp else 4.dp
+            shadowElevation = 0.dp
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp),
+                    .padding(horizontal = 10.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -425,69 +659,48 @@ fun FloatingBottomPillBar(
                     val isMic = tab == BottomNavTab.ASSISTANT
 
                     if (isMic) {
-                        // Reserve exact centered slot width so items stay symmetrically spaced
-                        Spacer(modifier = Modifier.width(64.dp))
+                        Spacer(modifier = Modifier.width(68.dp))
                     } else {
-                        val icon = when (tab) {
-                            BottomNavTab.HOME -> if (isSelected) Icons.Filled.Home else Icons.Outlined.Home
-                            BottomNavTab.CALENDAR -> if (isSelected) Icons.Filled.CalendarMonth else Icons.Outlined.CalendarMonth
-                            BottomNavTab.FINANCE -> if (isSelected) Icons.Filled.AccountBalanceWallet else Icons.Outlined.AccountBalanceWallet
-                            BottomNavTab.PROFILE -> if (isSelected) Icons.Filled.Person else Icons.Outlined.Person
-                            BottomNavTab.ASSISTANT -> Icons.Outlined.Mic
-                        }
-
-                        Row(
+                        Box(
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
-                                .animateContentSize(
-                                    animationSpec = spring(
-                                        dampingRatio = Spring.DampingRatioNoBouncy,
-                                        stiffness = Spring.StiffnessMediumLow
-                                    )
-                                )
-                                .clip(RoundedCornerShape(22.dp))
+                                .size(width = 56.dp, height = 46.dp)
+                                .clip(RoundedCornerShape(23.dp))
                                 .background(if (isSelected) activeChipBg else Color.Transparent)
                                 .clickable { onSelectTab(tab) }
-                                .padding(
-                                    horizontal = if (isSelected) 14.dp else 11.dp,
-                                    vertical = 9.dp
-                                )
                                 .testTag(tab.testTag),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
+                            contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                imageVector = icon,
-                                contentDescription = tab.label,
+                            RoundedNavIcon(
+                                tab = tab,
                                 tint = if (isSelected) activeChipContent else inactiveTint,
-                                modifier = Modifier.size(20.dp)
+                                isSelected = isSelected
                             )
-                            if (isSelected) {
-                                Spacer(modifier = Modifier.width(5.dp))
-                                Text(
-                                    text = tab.label,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = activeChipContent,
-                                    maxLines = 1
-                                )
-                            }
                         }
                     }
                 }
             }
         }
 
-        // Protruding Red Circular Microphone Button in center
+        // Protruding Crimson Red Circular Microphone Button in center
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .offset(y = (-8).dp)
-                .size(62.dp)
-                .shadow(elevation = if (isLight) 10.dp else 6.dp, shape = CircleShape)
+                .size(64.dp)
+                .shadow(
+                    elevation = if (isLight) 12.dp else 8.dp,
+                    shape = CircleShape,
+                    ambientColor = BrandRed.copy(alpha = 0.45f),
+                    spotColor = BrandRed.copy(alpha = 0.55f)
+                )
                 .clip(CircleShape)
-                .background(BrandRed)
-                .border(3.dp, bgColor, CircleShape)
+                .background(
+                    Brush.linearGradient(
+                        colors = listOf(BrandRed, Color(0xFFF77F00))
+                    )
+                )
+                .border(3.5.dp, bgColor, CircleShape)
                 .clickable { onSelectTab(BottomNavTab.ASSISTANT) }
                 .testTag(BottomNavTab.ASSISTANT.testTag),
             contentAlignment = Alignment.Center
@@ -496,7 +709,7 @@ fun FloatingBottomPillBar(
                 imageVector = Icons.Outlined.Mic,
                 contentDescription = BottomNavTab.ASSISTANT.label,
                 tint = MonochromeWhite,
-                modifier = Modifier.size(28.dp)
+                modifier = Modifier.size(29.dp)
             )
         }
     }

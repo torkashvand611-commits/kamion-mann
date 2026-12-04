@@ -1,20 +1,13 @@
 package com.example.ui.screens
 
-import android.Manifest
-import android.content.Intent
-import android.os.Build
-import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -24,83 +17,71 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.outlined.Backup
 import androidx.compose.material.icons.outlined.Badge
-import androidx.compose.material.icons.outlined.BatteryChargingFull
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.DarkMode
-import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.LocalShipping
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.NotificationsActive
-import androidx.compose.material.icons.outlined.PhotoLibrary
-import androidx.compose.material.icons.outlined.Restore
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.WarningAmber
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.domain.TruckCatalog
+import com.example.domain.TrailerType
 import com.example.ui.components.DriverAvatarBadge
-import com.example.ui.components.DriverAvatarCatalog
-import com.example.ui.components.JalaliDatePickerDialog
 import com.example.ui.components.MatteCard
 import com.example.ui.components.MatteSubCard
-import com.example.ui.components.MatteTextField
-import com.example.ui.components.OrangePrimaryButton
-import com.example.ui.components.StatusPillBadge
+import com.example.ui.components.OnboardingBrandCatalog
 import com.example.ui.components.StudioAtmosphereBox
 import com.example.ui.components.TintedIconBadge
-import com.example.ui.components.savePickedAvatarToInternalStorage
+import com.example.ui.theme.BrandRed
+import com.example.ui.theme.MonochromeWhite
+import com.example.ui.theme.NavyInk
 import com.example.ui.theme.StatusNormalGreen
 import com.example.ui.theme.StatusOverdueRed
+import com.example.ui.theme.WarmAmber
+import com.example.ui.theme.WarmOrange
 import com.example.util.JalaliCalendar
 import com.example.util.formatNumber
 import com.example.util.toPersianDigits
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ProfileScreen(
     viewModel: ProfileViewModel,
     modifier: Modifier = Modifier
 ) {
-    val context = LocalContext.current
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val profile = state.profile
 
@@ -122,13 +103,11 @@ fun ProfileScreen(
         if (uri != null) viewModel.importBackup(uri)
     }
 
-    val notificationLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { }
-
+    val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
     val primary = MaterialTheme.colorScheme.primary
+    val secondary = MaterialTheme.colorScheme.secondary
+    val onSecondary = MaterialTheme.colorScheme.onSecondary
     val surfaceColor = MaterialTheme.colorScheme.surface
-    val subSurfaceColor = MaterialTheme.colorScheme.surfaceVariant
     val onSurface = MaterialTheme.colorScheme.onSurface
     val onSurfaceVar = MaterialTheme.colorScheme.onSurfaceVariant
     val outlineColor = MaterialTheme.colorScheme.outline
@@ -144,9 +123,10 @@ fun ProfileScreen(
             model = profile.model,
             buildYear = profile.buildYear,
             odometerKm = profile.currentOdometerKm,
+            trailerType = profile.trailerType,
             onDismiss = { showEditTruckSheet = false },
-            onSave = { name, phone, br, md, yr, odo, avId, avPath ->
-                viewModel.updateProfile(name, phone, br, md, yr, odo)
+            onSave = { name, phone, br, md, yr, odo, avId, avPath, trType ->
+                viewModel.updateProfile(name, phone, br, md, yr, odo, trType)
                 viewModel.setDriverAvatar(avId, avPath)
                 showEditTruckSheet = false
             }
@@ -165,249 +145,35 @@ fun ProfileScreen(
     }
 
     if (showAlertsSheet) {
-        ModalBottomSheet(
-            onDismissRequest = { showAlertsSheet = false },
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            containerColor = surfaceColor,
-            contentColor = onSurface
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Text("تنظیمات هشدار و صدا", style = MaterialTheme.typography.titleLarge)
-
-                MatteSubCard {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("یادآوری هفتگی ثبت کیلومتر", style = MaterialTheme.typography.titleSmall)
-                            Text("هر ۷ روز در صورت ثبت نشدن کیلومتر جدید", style = MaterialTheme.typography.bodySmall, color = onSurfaceVar)
-                        }
-                        Switch(
-                            checked = state.preferences.odometerReminderEnabled,
-                            onCheckedChange = { viewModel.setOdometerReminderEnabled(it) },
-                            colors = SwitchDefaults.colors(checkedThumbColor = onPrimary, checkedTrackColor = primary)
-                        )
-                    }
-                }
-
-                MatteSubCard {
-                    Text(
-                        "ساعت یادآوری: ${state.preferences.reminderHour.toString().toPersianDigits()}:۰۰",
-                        style = MaterialTheme.typography.titleSmall
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        listOf(7, 8, 9, 10, 14, 18, 20).forEach { hr ->
-                            val selected = state.preferences.reminderHour == hr
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(if (selected) primary else surfaceColor)
-                                    .clickable { viewModel.setReminderHour(hr) }
-                                    .padding(horizontal = 12.dp, vertical = 6.dp)
-                            ) {
-                                Text(
-                                    "${hr.toString().toPersianDigits()}:۰۰",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = if (selected) onPrimary else onSurface
-                                )
-                            }
-                        }
-                    }
-                }
-
-                MatteSubCard {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("صدای هشدار یادآوری", style = MaterialTheme.typography.titleSmall)
-                        Switch(
-                            checked = state.preferences.reminderSoundEnabled,
-                            onCheckedChange = { viewModel.setSoundEnabled(it) },
-                            colors = SwitchDefaults.colors(checkedThumbColor = onPrimary, checkedTrackColor = primary)
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("لرزش هنگام اعلان", style = MaterialTheme.typography.titleSmall)
-                        Switch(
-                            checked = state.preferences.reminderVibrationEnabled,
-                            onCheckedChange = { viewModel.setVibrationEnabled(it) },
-                            colors = SwitchDefaults.colors(checkedThumbColor = onPrimary, checkedTrackColor = primary)
-                        )
-                    }
-                }
-
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        OrangePrimaryButton(
-                            text = "مجوز اعلان",
-                            onClick = { notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) },
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                    OrangePrimaryButton(
-                        text = "تست اعلان",
-                        onClick = { viewModel.testReminderNow() },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-
-                MatteSubCard(
-                    onClick = {
-                        runCatching {
-                            context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
-                        }
-                    }
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        TintedIconBadge(icon = Icons.Outlined.BatteryChargingFull, contentDescription = null)
-                        Column {
-                            Text("مستثنی کردن از بهینه‌سازی باتری", style = MaterialTheme.typography.titleSmall)
-                            Text("برای اجرای مطمئن یادآوری‌ها هنگام بسته بودن برنامه", style = MaterialTheme.typography.bodySmall, color = onSurfaceVar)
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(18.dp))
-            }
-        }
+        AlertsSettingsBottomSheet(
+            preferences = state.preferences,
+            onDismiss = { showAlertsSheet = false },
+            onToggleOdometerReminder = { viewModel.setOdometerReminderEnabled(it) },
+            onSelectHour = { viewModel.setReminderHour(it) },
+            onToggleSound = { viewModel.setSoundEnabled(it) },
+            onToggleVibration = { viewModel.setVibrationEnabled(it) },
+            onTestNotification = { viewModel.testReminderNow() }
+        )
     }
 
-    if (showBackupSheet) {
-        ModalBottomSheet(
-            onDismissRequest = { showBackupSheet = false },
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            containerColor = surfaceColor,
-            contentColor = onSurface
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Text("پشتیبان‌گیری و بازیابی", style = MaterialTheme.typography.titleLarge)
-                Text(
-                    "همه اطلاعات اول روی گوشی ذخیره می‌شوند و بدون اینترنت کار می‌کنند. می‌توانید فایل پشتیبان بسازید یا آن را بازیابی کنید.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = onSurfaceVar
-                )
-                OrangePrimaryButton(
-                    text = "ساخت فایل پشتیبان (JSON)",
-                    icon = Icons.Outlined.Backup,
-                    testTag = "backup_export_button",
-                    onClick = {
-                        val todayStr = JalaliCalendar.today().formatNumeric().replace("/", "-")
-                        exportLauncher.launch("kamioun-man-backup-$todayStr.json")
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                )
-                MatteSubCard(
-                    onClick = { importLauncher.launch(arrayOf("application/json", "*/*")) },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(Icons.Outlined.Restore, contentDescription = null, tint = onSurface)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("بازیابی از فایل پشتیبان", style = MaterialTheme.typography.labelLarge, color = onSurface)
-                    }
-                }
-                Spacer(modifier = Modifier.height(18.dp))
-            }
-        }
-    }
-
-    if (showAppSettingsSheet) {
-        ModalBottomSheet(
-            onDismissRequest = { showAppSettingsSheet = false },
-            containerColor = surfaceColor,
-            contentColor = onSurface
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Text("تنظیمات عمومی", style = MaterialTheme.typography.titleLarge)
-
-                MatteSubCard {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("حالت شب (رانندگی در شب)", style = MaterialTheme.typography.titleSmall)
-                            Text("تغییر ظاهر برنامه به رنگ تیره و کم‌نور", style = MaterialTheme.typography.bodySmall, color = onSurfaceVar)
-                        }
-                        Switch(
-                            checked = state.preferences.isDarkMode,
-                            onCheckedChange = { viewModel.setDarkMode(it) },
-                            colors = SwitchDefaults.colors(checkedThumbColor = onPrimary, checkedTrackColor = primary)
-                        )
-                    }
-                }
-
-                MatteSubCard {
-                    Text(
-                        "سقف پرسش روزانه دستیار هوشمند: ${state.preferences.dailyAiLimit.toString().toPersianDigits()} پیام",
-                        style = MaterialTheme.typography.titleSmall
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf(15, 30, 50, 100).forEach { cap ->
-                            val selected = state.preferences.dailyAiLimit == cap
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(if (selected) primary else surfaceColor)
-                                    .clickable { viewModel.setDailyAiLimit(cap) }
-                                    .padding(horizontal = 12.dp, vertical = 6.dp)
-                            ) {
-                                Text(
-                                    cap.toString().toPersianDigits(),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = if (selected) onPrimary else onSurface
-                                )
-                            }
-                        }
-                    }
-                }
-                MatteSubCard {
-                    Text("ذخیره‌سازی محلی + آمادگی همگام‌سازی ابری", style = MaterialTheme.typography.titleSmall, color = onSurface)
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        "نسخه ۱.۰ • همه سوابق با شناسه یکتای همگام‌سازی روی حافظه امن گوشی نگهداری می‌شوند.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = onSurfaceVar
-                    )
-                }
-                Spacer(modifier = Modifier.height(18.dp))
-            }
-        }
+    if (showBackupSheet || showAppSettingsSheet) {
+        BackupAndSettingsSheet(
+            showBackup = showBackupSheet,
+            preferences = state.preferences,
+            onDismiss = {
+                showBackupSheet = false
+                showAppSettingsSheet = false
+            },
+            onExportBackup = {
+                val todayStr = JalaliCalendar.today().formatNumeric().replace("/", "-")
+                exportLauncher.launch("kamioun-man-backup-$todayStr.json")
+            },
+            onImportBackup = {
+                importLauncher.launch(arrayOf("application/json", "*/*"))
+            },
+            onToggleDarkMode = { viewModel.setDarkMode(it) },
+            onSelectAiLimit = { viewModel.setDailyAiLimit(it) }
+        )
     }
 
     StudioAtmosphereBox(modifier = modifier) {
@@ -415,10 +181,10 @@ fun ProfileScreen(
             modifier = Modifier
                 .widthIn(max = 600.dp)
                 .fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 112.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 114.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Top bar matching Reference Image 2 ("Profil" + circular bell)
+            // Top bar ("پروفایل" + floating circular bell button)
             item {
                 Row(
                     modifier = Modifier
@@ -429,23 +195,32 @@ fun ProfileScreen(
                 ) {
                     Text(
                         text = "پروفایل",
-                        style = MaterialTheme.typography.headlineSmall,
+                        style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Black),
                         color = onSurface
                     )
-                    IconButton(
-                        onClick = { showAlertsSheet = true },
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clip(CircleShape)
-                            .background(surfaceColor)
-                            .border(0.8.dp, outlineColor, CircleShape)
+                    Surface(
+                        modifier = Modifier.shadow(
+                            elevation = if (isLight) 6.dp else 2.dp,
+                            shape = CircleShape,
+                            ambientColor = NavyInk.copy(alpha = 0.14f)
+                        ),
+                        shape = CircleShape,
+                        color = surfaceColor,
+                        border = BorderStroke(1.dp, if (isLight) Color.White.copy(alpha = 0.85f) else outlineColor),
+                        tonalElevation = 0.dp,
+                        shadowElevation = 0.dp
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Notifications,
-                            contentDescription = "تنظیمات اعلان",
-                            tint = onSurface,
-                            modifier = Modifier.size(20.dp)
-                        )
+                        IconButton(
+                            onClick = { showAlertsSheet = true },
+                            modifier = Modifier.size(44.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Notifications,
+                                contentDescription = "تنظیمات اعلان",
+                                tint = onSurface,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -474,14 +249,21 @@ fun ProfileScreen(
                 }
             }
 
-            // Reference Image 2 Profile Card with Overlapping Avatar & 3 Clean Stat Tiles
+            // Frosted Profile Card with Overlapping Avatar, Truck Pill Badge & 3 Stat Tiles
             item {
+                val trailerTitle = TrailerType.fromString(profile?.trailerType).persianTitle
+                val engBrand = profile?.brand?.let { OnboardingBrandCatalog.englishTitleForBrand(it) }.orEmpty()
+                val truckPillLabel = listOf(engBrand, profile?.model.orEmpty(), trailerTitle)
+                    .filter { it.isNotBlank() }
+                    .joinToString(" • ")
+
                 Box(modifier = Modifier.fillMaxWidth()) {
                     MatteCard(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(top = 34.dp),
-                        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 46.dp, bottom = 18.dp)
+                            .padding(top = 36.dp),
+                        cornerRadius = 24.dp,
+                        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 48.dp, bottom = 18.dp)
                     ) {
                         Column(
                             modifier = Modifier.fillMaxWidth(),
@@ -489,16 +271,26 @@ fun ProfileScreen(
                         ) {
                             Text(
                                 text = profile?.driverName ?: "راننده عزیز",
-                                style = MaterialTheme.typography.titleLarge,
+                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Black),
                                 color = onSurface
                             )
-                            Text(
-                                text = "${profile?.brand.orEmpty()} ${profile?.model.orEmpty()} • مدل ${profile?.buildYear?.toString()?.toPersianDigits().orEmpty()}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = onSurfaceVar
-                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(50))
+                                    .background(secondary)
+                                    .padding(horizontal = 14.dp, vertical = 5.dp)
+                            ) {
+                                Text(
+                                    text = truckPillLabel,
+                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = onSecondary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                             if (state.preferences.driverPhone.isNotBlank()) {
-                                Spacer(modifier = Modifier.height(2.dp))
+                                Spacer(modifier = Modifier.height(5.dp))
                                 Text(
                                     text = state.preferences.driverPhone.toPersianDigits(),
                                     style = MaterialTheme.typography.labelSmall,
@@ -507,75 +299,88 @@ fun ProfileScreen(
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(14.dp))
+                        Spacer(modifier = Modifier.height(16.dp))
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             ProfileStatTile(
-                                value = formatNumber((profile?.currentOdometerKm ?: 0L) / 1000L) + " هـ",
+                                value = formatNumber(profile?.currentOdometerKm ?: 0L),
                                 label = "کیلومتر",
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier.weight(1.3f)
                             )
                             ProfileStatTile(
-                                value = state.serviceCount.toString().toPersianDigits(),
+                                value = formatNumber(state.serviceCount),
                                 label = "سرویس‌ها",
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier.weight(0.85f)
                             )
                             ProfileStatTile(
-                                value = state.documents.size.toString().toPersianDigits(),
+                                value = formatNumber(state.documents.size),
                                 label = "مدارک",
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier.weight(0.85f)
                             )
                         }
 
-                        if (state.expiringDocuments.isNotEmpty()) {
-                            Spacer(modifier = Modifier.height(12.dp))
-                            val firstDoc = state.expiringDocuments.first()
+                        Spacer(modifier = Modifier.height(14.dp))
+
+                        // Deep Navy Status Strip (matching Frosted Profile dark banner strip)
+                        val stripBg = if (isLight) NavyInk else Color(0xFF1E293B)
+                        val hasExpiring = state.expiringDocuments.isNotEmpty()
+                        val firstDoc = state.expiringDocuments.firstOrNull()
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(stripBg)
+                                .clickable { showDocumentsSheet = true }
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(16.dp))
-                                    .background(subSurfaceColor)
-                                    .clickable { showDocumentsSheet = true }
-                                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                modifier = Modifier.weight(1f)
                             ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    modifier = Modifier.weight(1f)
-                                ) {
-                                    TintedIconBadge(
-                                        icon = Icons.Outlined.WarningAmber,
-                                        contentDescription = "هشدار مدرک",
-                                        tint = StatusOverdueRed,
-                                        badgeSize = 32.dp,
-                                        iconSize = 18.dp
+                                Icon(
+                                    imageVector = if (hasExpiring) Icons.Outlined.WarningAmber else Icons.Outlined.Badge,
+                                    contentDescription = "مدارک",
+                                    tint = if (hasExpiring) WarmAmber else MonochromeWhite,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Column {
+                                    Text(
+                                        text = if (hasExpiring) {
+                                            "${formatNumber(state.expiringDocuments.size)} مدرک یا سررسید نزدیک"
+                                        } else {
+                                            "همه مدارک و سررسیدها مرتب است"
+                                        },
+                                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                        color = MonochromeWhite
                                     )
-                                    Column {
-                                        Text(
-                                            text = "${state.expiringDocuments.size.toString().toPersianDigits()} مدرک نزدیک انقضا",
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = onSurface
-                                        )
-                                        Text(
-                                            text = "${firstDoc.doc.title} • ${firstDoc.daysLeft.toString().toPersianDigits()} روز",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = onSurfaceVar
-                                        )
-                                    }
+                                    Text(
+                                        text = if (firstDoc != null) {
+                                            "${firstDoc.doc.title} • ${formatNumber(firstDoc.daysLeft)} روز مانده"
+                                        } else {
+                                            "ثبت بیمه، کارت سلامت، چک و قسط"
+                                        },
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MonochromeWhite.copy(alpha = 0.78f)
+                                    )
                                 }
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(primary)
-                                        .padding(horizontal = 12.dp, vertical = 6.dp)
-                                ) {
-                                    Text("بررسی", style = MaterialTheme.typography.labelSmall, color = onPrimary, fontWeight = FontWeight.Bold)
-                                }
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(50))
+                                    .background(MonochromeWhite)
+                                    .padding(horizontal = 12.dp, vertical = 6.dp)
+                            ) {
+                                Text(
+                                    text = if (hasExpiring) "بررسی" else "مدیریت",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = NavyInk
+                                )
                             }
                         }
                     }
@@ -584,20 +389,28 @@ fun ProfileScreen(
                     DriverAvatarBadge(
                         avatarId = state.preferences.avatarId,
                         avatarFilePath = state.preferences.avatarFilePath,
-                        size = 68.dp,
-                        borderColor = MaterialTheme.colorScheme.background,
+                        size = 72.dp,
+                        borderColor = MaterialTheme.colorScheme.surface,
                         borderWidth = 4.dp,
                         modifier = Modifier
                             .align(Alignment.TopCenter)
+                            .shadow(
+                                elevation = if (isLight) 8.dp else 3.dp,
+                                shape = CircleShape,
+                                ambientColor = NavyInk.copy(alpha = 0.22f)
+                            )
                             .clickable { showEditTruckSheet = true }
                             .testTag("profile_avatar_badge")
                     )
                 }
             }
 
-            // Rounded Grouped Menu List with TintedIconBadges & Hairline Dividers
+            // Rounded Grouped Settings Menu Card
             item {
-                MatteCard(contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)) {
+                MatteCard(
+                    cornerRadius = 22.dp,
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
+                ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -609,7 +422,11 @@ fun ProfileScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        TintedIconBadge(icon = Icons.Outlined.DarkMode, contentDescription = "حالت شب")
+                        TintedIconBadge(
+                            icon = Icons.Outlined.DarkMode,
+                            contentDescription = "حالت شب",
+                            tint = if (isLight) NavyInk else WarmAmber
+                        )
                         Column(modifier = Modifier.weight(1f)) {
                             Text("حالت شب", style = MaterialTheme.typography.titleSmall, color = onSurface)
                             Text(
@@ -628,14 +445,16 @@ fun ProfileScreen(
                     MenuDivider()
                     ProfileMenuRow(
                         icon = Icons.Outlined.LocalShipping,
-                        title = "مشخصات کامیون",
+                        iconTint = BrandRed,
+                        title = "مشخصات کامیون و کشنده",
                         testTag = "profile_menu_truck",
                         onClick = { showEditTruckSheet = true }
                     )
                     MenuDivider()
                     ProfileMenuRow(
                         icon = Icons.Outlined.Badge,
-                        title = "مدارک",
+                        iconTint = WarmOrange,
+                        title = "مدارک، کارت سلامت و سررسیدها",
                         badgeCount = state.expiringDocuments.size,
                         testTag = "profile_menu_documents",
                         onClick = { showDocumentsSheet = true }
@@ -643,6 +462,7 @@ fun ProfileScreen(
                     MenuDivider()
                     ProfileMenuRow(
                         icon = Icons.Outlined.NotificationsActive,
+                        iconTint = if (isLight) NavyInk else WarmAmber,
                         title = "تنظیمات هشدار و صدا",
                         testTag = "profile_menu_alerts",
                         onClick = { showAlertsSheet = true }
@@ -650,6 +470,7 @@ fun ProfileScreen(
                     MenuDivider()
                     ProfileMenuRow(
                         icon = Icons.Outlined.Backup,
+                        iconTint = StatusNormalGreen,
                         title = "پشتیبان‌گیری",
                         testTag = "profile_menu_backup",
                         onClick = { showBackupSheet = true }
@@ -657,7 +478,8 @@ fun ProfileScreen(
                     MenuDivider()
                     ProfileMenuRow(
                         icon = Icons.Outlined.Settings,
-                        title = "تنظیمات",
+                        iconTint = onSurfaceVar,
+                        title = "تنظیمات دستیار",
                         testTag = "profile_menu_settings",
                         onClick = { showAppSettingsSheet = true }
                     )
@@ -679,10 +501,11 @@ private fun ProfileStatTile(
     ) {
         Text(
             text = value,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Black),
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.fillMaxWidth()
         )
         Text(
@@ -707,6 +530,7 @@ private fun MenuDivider() {
 @Composable
 private fun ProfileMenuRow(
     icon: ImageVector,
+    iconTint: Color,
     title: String,
     badgeCount: Int = 0,
     testTag: String,
@@ -723,7 +547,7 @@ private fun ProfileMenuRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        TintedIconBadge(icon = icon, contentDescription = title)
+        TintedIconBadge(icon = icon, contentDescription = title, tint = iconTint)
         Text(
             text = title,
             style = MaterialTheme.typography.titleSmall,
@@ -740,7 +564,7 @@ private fun ProfileMenuRow(
                 Text(
                     badgeCount.toString().toPersianDigits(),
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onPrimary,
+                    color = MonochromeWhite,
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -751,274 +575,5 @@ private fun ProfileMenuRow(
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(20.dp)
         )
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun EditTruckBottomSheet(
-    driverName: String,
-    driverPhone: String,
-    avatarId: String,
-    avatarFilePath: String,
-    brand: String,
-    model: String,
-    buildYear: Int,
-    odometerKm: Long,
-    onDismiss: () -> Unit,
-    onSave: (String, String, String, String, Int, Long, String, String) -> Unit
-) {
-    val context = LocalContext.current
-    var name by remember { mutableStateOf(driverName) }
-    var phone by remember { mutableStateOf(driverPhone) }
-    var currentAvatarId by remember { mutableStateOf(avatarId) }
-    var currentAvatarFilePath by remember { mutableStateOf(avatarFilePath) }
-    var br by remember { mutableStateOf(brand) }
-    var md by remember { mutableStateOf(model) }
-    var yr by remember { mutableStateOf(buildYear.toString()) }
-    var odo by remember { mutableStateOf(odometerKm.toString()) }
-
-    val photoPickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickVisualMedia()
-    ) { uri ->
-        if (uri != null) {
-            val savedPath = savePickedAvatarToInternalStorage(context, uri)
-            if (!savedPath.isNullOrBlank()) {
-                currentAvatarFilePath = savedPath
-            }
-        }
-    }
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MaterialTheme.colorScheme.surface,
-        contentColor = MaterialTheme.colorScheme.onSurface
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Text("ویرایش مشخصات راننده و کامیون", style = MaterialTheme.typography.titleLarge)
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                DriverAvatarBadge(
-                    avatarId = currentAvatarId,
-                    avatarFilePath = currentAvatarFilePath,
-                    size = 56.dp,
-                    borderColor = MaterialTheme.colorScheme.primary,
-                    borderWidth = 2.dp
-                )
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("تصویر پروفایل", style = MaterialTheme.typography.titleSmall)
-                    Text(
-                        "انتخاب از گالری یا آواتار آماده",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                        .clickable {
-                            photoPickerLauncher.launch(
-                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                            )
-                        }
-                        .padding(horizontal = 10.dp, vertical = 8.dp)
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.PhotoLibrary,
-                            contentDescription = "انتخاب عکس از گالری",
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Text(
-                            "گالری",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                }
-            }
-
-            LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                contentPadding = PaddingValues(vertical = 2.dp)
-            ) {
-                items(DriverAvatarCatalog.presets) { preset ->
-                    val isSelected = currentAvatarFilePath.isBlank() && currentAvatarId == preset.id
-                    DriverAvatarBadge(
-                        avatarId = preset.id,
-                        avatarFilePath = "",
-                        size = 46.dp,
-                        borderColor = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
-                        borderWidth = if (isSelected) 2.5.dp else 1.dp,
-                        modifier = Modifier.clickable {
-                            currentAvatarId = preset.id
-                            currentAvatarFilePath = ""
-                        }
-                    )
-                }
-            }
-
-            MatteTextField(value = name, onValueChange = { name = it }, label = "نام راننده")
-            MatteTextField(value = phone, onValueChange = { phone = it }, label = "شماره تماس", placeholder = "09123456789", keyboardType = KeyboardType.Phone)
-            MatteTextField(value = br, onValueChange = { br = it }, label = "برند")
-            MatteTextField(value = md, onValueChange = { md = it }, label = "مدل")
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                MatteTextField(value = yr, onValueChange = { yr = it }, label = "سال ساخت", keyboardType = KeyboardType.Number, modifier = Modifier.weight(1f))
-                MatteTextField(value = odo, onValueChange = { odo = it }, label = "کیلومتر فعلی", keyboardType = KeyboardType.Number, modifier = Modifier.weight(1.3f))
-            }
-            OrangePrimaryButton(
-                text = "ذخیره تغییرات",
-                onClick = {
-                    onSave(
-                        name.trim(),
-                        phone.trim(),
-                        br.trim(),
-                        md.trim(),
-                        yr.toIntOrNull() ?: buildYear,
-                        odo.toLongOrNull() ?: odometerKm,
-                        currentAvatarId,
-                        currentAvatarFilePath
-                    )
-                },
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(modifier = Modifier.height(18.dp))
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
-@Composable
-private fun DocumentsBottomSheet(
-    documents: List<DocumentWithStatus>,
-    onDismiss: () -> Unit,
-    onSaveDocument: (title: String, expiryMillis: Long) -> Unit,
-    onDeleteDocument: (Long) -> Unit
-) {
-    var selectedDocTitle by remember { mutableStateOf(TruckCatalog.defaultDocuments.first()) }
-    var customTitle by remember { mutableStateOf("") }
-    var expiryMillis by remember { mutableLongStateOf(System.currentTimeMillis() + 60L * 24 * 60 * 60 * 1000) }
-    var showDatePicker by remember { mutableStateOf(false) }
-
-    if (showDatePicker) {
-        JalaliDatePickerDialog(
-            initialDate = JalaliCalendar.fromMillis(expiryMillis),
-            onDismiss = { showDatePicker = false },
-            onConfirm = { expiryMillis = JalaliCalendar.toMillis(it); showDatePicker = false }
-        )
-    }
-
-    val onSurface = MaterialTheme.colorScheme.onSurface
-    val onSurfaceVar = MaterialTheme.colorScheme.onSurfaceVariant
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MaterialTheme.colorScheme.surface,
-        contentColor = onSurface
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(max = 580.dp)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Text("مدیریت مدارک (یادآوری ۳۰ و ۷ روز قبل)", style = MaterialTheme.typography.titleLarge)
-
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                (TruckCatalog.defaultDocuments + "مورد دلخواه").forEach { docName ->
-                    val active = selectedDocTitle == docName
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant)
-                            .clickable { selectedDocTitle = docName }
-                            .padding(horizontal = 10.dp, vertical = 6.dp)
-                    ) {
-                        Text(
-                            docName,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (active) MaterialTheme.colorScheme.onPrimary else onSurface
-                        )
-                    }
-                }
-            }
-
-            if (selectedDocTitle == "مورد دلخواه") {
-                MatteTextField(value = customTitle, onValueChange = { customTitle = it }, label = "عنوان مدرک")
-            }
-
-            MatteSubCard(onClick = { showDatePicker = true }) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("تاریخ انقضا", style = MaterialTheme.typography.bodyMedium, color = onSurfaceVar)
-                    Text(
-                        JalaliCalendar.fromMillis(expiryMillis).formatReadable(),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = onSurface
-                    )
-                }
-            }
-
-            OrangePrimaryButton(
-                text = "ثبت تاریخ انقضا",
-                onClick = {
-                    val finalTitle = if (selectedDocTitle == "مورد دلخواه") customTitle.trim() else selectedDocTitle
-                    if (finalTitle.isNotBlank()) {
-                        onSaveDocument(finalTitle, expiryMillis)
-                        customTitle = ""
-                    }
-                },
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            if (documents.isNotEmpty()) {
-                Text("مدارک ثبت‌شده", style = MaterialTheme.typography.titleSmall, color = onSurfaceVar)
-                documents.forEach { item ->
-                    MatteSubCard {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(item.doc.title, style = MaterialTheme.typography.titleSmall, color = onSurface)
-                                Text(
-                                    "انقضا: ${JalaliCalendar.fromMillis(item.doc.expiryDateMillis).formatNumeric()} (${item.daysLeft.toString().toPersianDigits()} روز مانده)",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = onSurfaceVar
-                                )
-                            }
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                StatusPillBadge(status = item.status)
-                                IconButton(onClick = { onDeleteDocument(item.doc.id) }) {
-                                    Icon(Icons.Outlined.DeleteOutline, contentDescription = "حذف", tint = onSurfaceVar)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(18.dp))
-        }
     }
 }

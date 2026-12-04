@@ -3,11 +3,16 @@ package com.example
 import com.example.data.local.DocumentEntity
 import com.example.data.local.FuelLogEntity
 import com.example.data.local.ServicePartEntity
+import com.example.domain.ExpenseCategory
 import com.example.domain.PartStatus
+import com.example.domain.TrailerType
 import com.example.domain.TruckCalculators
+import com.example.domain.TruckCatalog
 import com.example.domain.TruckPartType
 import com.example.util.JalaliCalendar
 import com.example.util.JalaliDate
+import com.example.util.formatKm
+import com.example.util.formatToman
 import com.example.util.toEnglishDigits
 import com.example.util.toPersianDigits
 import org.junit.Assert.assertEquals
@@ -80,5 +85,30 @@ class TruckDomainTests {
         assertEquals(PartStatus.SOON, TruckCalculators.evaluateDocumentStatus(doc20, now).first)
         assertEquals(PartStatus.DUE, TruckCalculators.evaluateDocumentStatus(doc5, now).first)
         assertEquals(PartStatus.OVERDUE, TruckCalculators.evaluateDocumentStatus(docPast, now).first)
+    }
+
+    @Test
+    fun trailerTypeAndCatalog_containExpectedPresetsAndDrawables() {
+        assertEquals(TrailerType.REEFER, TrailerType.fromString("یخچالی"))
+        assertEquals(TrailerType.DUMP, TrailerType.fromString("Tipper"))
+        assertEquals(TrailerType.TRANSIT, TrailerType.fromString("unknown_value"))
+        assertTrue(TrailerType.entries.all { it.heroDrawableRes() != 0 })
+
+        assertTrue(ExpenseCategory.entries.contains(ExpenseCategory.SALARY))
+        assertTrue(TruckCatalog.defaultDocuments.contains("کارت سلامت"))
+        assertTrue(TruckCatalog.defaultDocuments.contains("سررسید چک"))
+        assertTrue(TruckCatalog.defaultDocuments.contains("قسط"))
+    }
+
+    @Test
+    fun formatKmAndToman_usePersianCommasAndFullUnitWords() {
+        val km = formatKm(500_000L)
+        assertTrue(km.contains("کیلومتر"))
+        assertTrue(km.contains(","))
+        assertFalse(km.contains("کم"))
+
+        val toman = formatToman(4_500_000L)
+        assertTrue(toman.contains("تومان"))
+        assertTrue(toman.contains(","))
     }
 }

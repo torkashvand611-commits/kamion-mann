@@ -38,7 +38,8 @@ interface TruckRepository {
         brand: String,
         model: String,
         buildYear: Int,
-        currentOdometerKm: Long
+        currentOdometerKm: Long,
+        trailerType: String = "TRANSIT"
     )
 
     suspend fun updateTruckProfile(profile: TruckProfileEntity)
@@ -107,7 +108,8 @@ class LocalTruckRepository(
         brand: String,
         model: String,
         buildYear: Int,
-        currentOdometerKm: Long
+        currentOdometerKm: Long,
+        trailerType: String
     ) {
         val now = System.currentTimeMillis()
         val profile = TruckProfileEntity(
@@ -118,17 +120,13 @@ class LocalTruckRepository(
             buildYear = buildYear,
             currentOdometerKm = currentOdometerKm,
             lastOdometerUpdateMillis = now,
+            trailerType = trailerType,
             updatedAtMillis = now
         )
         dao.upsertTruckProfile(profile)
         dao.insertOdometerHistory(
             OdometerHistoryEntity(odometerKm = currentOdometerKm, recordedDateMillis = now)
         )
-
-        if (dao.getServicePartsOnce().isEmpty()) {
-            val defaults = buildDefaultServicesForModel(brand, model, currentOdometerKm, now)
-            dao.insertServiceParts(defaults)
-        }
     }
 
     override suspend fun updateTruckProfile(profile: TruckProfileEntity) {

@@ -15,6 +15,7 @@ data class TruckProfileEntity(
     val buildYear: Int,
     val currentOdometerKm: Long,
     val lastOdometerUpdateMillis: Long,
+    val trailerType: String = "TRANSIT",
     val syncId: String = UUID.randomUUID().toString(),
     val updatedAtMillis: Long = System.currentTimeMillis()
 )

@@ -1,9 +1,7 @@
 package com.example.ui.screens
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -43,6 +40,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -51,19 +50,18 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.local.ServicePartEntity
 import com.example.domain.TruckPartType
-import com.example.ui.components.AddTireDialog
 import com.example.ui.components.DriverAvatarBadge
 import com.example.ui.components.LogServiceDialog
 import com.example.ui.components.MatteCard
 import com.example.ui.components.MatteSubCard
-import com.example.ui.components.OrangePrimaryButton
-import com.example.ui.components.PartDetailBottomSheet
 import com.example.ui.components.QuickOdometerDialog
 import com.example.ui.components.StatusPillBadge
 import com.example.ui.components.StudioAtmosphereBox
+import com.example.ui.theme.BrandRed
+import com.example.ui.theme.NavyInk
+import com.example.ui.theme.WarmOrange
 import com.example.util.JalaliCalendar
 import com.example.util.formatNumber
-import com.example.util.toPersianDigits
 import kotlin.math.abs
 
 private sealed interface HomeUpcomingRow {
@@ -99,9 +97,7 @@ fun HomeScreen(
     var showNotificationsSheet by remember { mutableStateOf(false) }
     var showAddExpenseSheet by remember { mutableStateOf(false) }
     var showAddReminderSheet by remember { mutableStateOf(false) }
-    var inspectedPart by remember { mutableStateOf<TruckPartType?>(null) }
     var serviceDialogPart by remember { mutableStateOf<Pair<ServicePartEntity?, TruckPartType>?>(null) }
-    var showTireDialog by remember { mutableStateOf(false) }
 
     val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
     val surfaceColor = MaterialTheme.colorScheme.surface
@@ -186,33 +182,11 @@ fun HomeScreen(
                     },
                     modifier = Modifier.align(Alignment.End)
                 ) {
-                    Text("مشاهده تقویم یادآوری‌ها", color = onSurface, fontWeight = FontWeight.Bold)
+                    Text("مشاهده تقویم یادآوری‌ها", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                 }
                 Spacer(modifier = Modifier.height(16.dp))
             }
         }
-    }
-
-    inspectedPart?.let { part ->
-        PartDetailBottomSheet(
-            partType = part,
-            currentOdometerKm = profile.currentOdometerKm,
-            services = state.serviceSummaries.filter { it.part.partType == part.name },
-            records = state.serviceRecords.filter { it.partType == part.name },
-            expenses = state.expenses.filter { it.partType == part.name },
-            tires = state.tires,
-            onDismiss = { inspectedPart = null },
-            onLogService = { existingPart ->
-                inspectedPart = null
-                serviceDialogPart = existingPart to part
-            },
-            onAddTire = {
-                inspectedPart = null
-                showTireDialog = true
-            },
-            onDeleteRecord = { recordId -> viewModel.deleteServiceRecord(recordId) },
-            onDeleteTire = { tireId -> viewModel.deleteTire(tireId) }
-        )
     }
 
     serviceDialogPart?.let { (existingPart, defaultType) ->
@@ -235,17 +209,6 @@ fun HomeScreen(
                     notes = notes
                 )
                 serviceDialogPart = null
-            }
-        )
-    }
-
-    if (showTireDialog) {
-        AddTireDialog(
-            currentOdometerKm = profile.currentOdometerKm,
-            onDismiss = { showTireDialog = false },
-            onConfirm = { pos, date, km, cost ->
-                viewModel.addTire(pos, date, km, cost)
-                showTireDialog = false
             }
         )
     }
@@ -275,7 +238,7 @@ fun HomeScreen(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 114.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // 1. Minimal Editorial Top Bar: Greeting + Full Name on Right, Capsule [Bell + Avatar] on Left
+            // 1. Minimal Editorial Top Bar
             item {
                 Row(
                     modifier = Modifier
@@ -284,7 +247,6 @@ fun HomeScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Right side (Start in RTL): "سلام" + Driver Name
                     Column(
                         modifier = Modifier
                             .weight(1f)
@@ -304,12 +266,19 @@ fun HomeScreen(
                         )
                     }
 
-                    // Left side (End in RTL): White capsule pill containing Bell + Circular Profile Avatar
+                    val pillShape = RoundedCornerShape(50)
                     Surface(
-                        shape = RoundedCornerShape(50),
+                        modifier = Modifier.shadow(
+                            elevation = if (isLight) 6.dp else 2.dp,
+                            shape = pillShape,
+                            ambientColor = NavyInk.copy(alpha = 0.14f),
+                            spotColor = NavyInk.copy(alpha = 0.18f)
+                        ),
+                        shape = pillShape,
                         color = surfaceColor,
-                        border = BorderStroke(1.dp, outlineColor),
-                        shadowElevation = if (isLight) 2.dp else 0.dp
+                        border = BorderStroke(1.dp, if (isLight) Color.White.copy(alpha = 0.85f) else outlineColor),
+                        tonalElevation = 0.dp,
+                        shadowElevation = 0.dp
                     ) {
                         Row(
                             modifier = Modifier.padding(start = 6.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
@@ -338,7 +307,7 @@ fun HomeScreen(
                                             .padding(top = 6.dp, end = 6.dp)
                                             .size(8.dp)
                                             .clip(CircleShape)
-                                            .background(onSurface)
+                                            .background(BrandRed)
                                     )
                                 }
                             }
@@ -347,7 +316,7 @@ fun HomeScreen(
                                 avatarId = avatarId,
                                 avatarFilePath = avatarFilePath,
                                 size = 40.dp,
-                                borderColor = onSurface,
+                                borderColor = MaterialTheme.colorScheme.secondary,
                                 borderWidth = 1.6.dp,
                                 modifier = Modifier
                                     .clickable(onClick = onNavigateToProfile)
@@ -358,59 +327,17 @@ fun HomeScreen(
                 }
             }
 
-            // 2. Folder-Tab Hero Card ("کامیون" on right cutout + Brand Model Year on left tab + Truck inside)
+            // 2. Folder-Tab Hero Card ("کامیون" on right cutout + English Truck Specs + Studio Hero Image)
             item {
                 TruckFolderHeroCard(
                     brand = profile.brand,
                     model = profile.model,
                     buildYear = profile.buildYear,
-                    selectedPart = state.selectedPart,
-                    onSelectPart = { part -> viewModel.selectPart(part) }
+                    trailerType = profile.trailerType
                 )
             }
 
-            // Optional part inspection banner when user taps a zone on the truck
-            item {
-                AnimatedVisibility(visible = state.selectedPart != null) {
-                    state.selectedPart?.let { selected ->
-                        val partServices = state.serviceSummaries.filter { it.part.partType == selected.name }
-                        val partExpenses = state.expenses.filter { it.partType == selected.name }
-                        MatteCard(
-                            borderColor = onSurface,
-                            contentPadding = PaddingValues(14.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = selected.persianTitle,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = onSurface
-                                    )
-                                    val subInfo = if (selected == TruckPartType.TIRES) {
-                                        "${state.tires.size.toString().toPersianDigits()} لاستیک ثبت‌شده"
-                                    } else {
-                                        "${partServices.size.toString().toPersianDigits()} سرویس • ${partExpenses.size.toString().toPersianDigits()} هزینه"
-                                    }
-                                    Text(subInfo, style = MaterialTheme.typography.bodySmall, color = onSurfaceVar)
-                                }
-                                OrangePrimaryButton(
-                                    text = "سوابق و ثبت",
-                                    onClick = { inspectedPart = selected },
-                                    containerColor = MaterialTheme.colorScheme.secondary,
-                                    contentColor = MaterialTheme.colorScheme.onSecondary,
-                                    modifier = Modifier.height(44.dp)
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            // 3. Odometer Row: "کیلومتر فعلی 500,000 km" on Right + "کیلومتر وارد کنید" pill on Left
+            // 3. Odometer Row: "کیلومتر فعلی ۵۰۰,۰۰۰ کیلومتر" on Right + "کیلومتر وارد کنید" pill on Left
             item {
                 Row(
                     modifier = Modifier
@@ -427,21 +354,29 @@ fun HomeScreen(
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = "${formatNumber(profile.currentOdometerKm)} km",
+                            text = "${formatNumber(profile.currentOdometerKm)} کیلومتر",
                             style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Black),
                             color = onSurface
                         )
                     }
 
+                    val pillShape = RoundedCornerShape(50)
                     Surface(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(50))
+                            .shadow(
+                                elevation = if (isLight) 6.dp else 2.dp,
+                                shape = pillShape,
+                                ambientColor = NavyInk.copy(alpha = 0.14f),
+                                spotColor = NavyInk.copy(alpha = 0.18f)
+                            )
+                            .clip(pillShape)
                             .clickable { showOdometerDialog = true }
                             .testTag("home_quick_odometer_button"),
-                        shape = RoundedCornerShape(50),
+                        shape = pillShape,
                         color = surfaceColor,
-                        border = BorderStroke(1.2.dp, onSurface.copy(alpha = 0.75f)),
-                        shadowElevation = if (isLight) 2.dp else 0.dp
+                        border = BorderStroke(1.dp, if (isLight) Color.White.copy(alpha = 0.85f) else outlineColor),
+                        tonalElevation = 0.dp,
+                        shadowElevation = 0.dp
                     ) {
                         Row(
                             modifier = Modifier.padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
@@ -457,13 +392,13 @@ fun HomeScreen(
                                 modifier = Modifier
                                     .size(32.dp)
                                     .clip(CircleShape)
-                                    .background(onSurface),
+                                    .background(MaterialTheme.colorScheme.secondary),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     imageVector = Icons.Outlined.Speed,
                                     contentDescription = "ثبت کیلومتر",
-                                    tint = surfaceColor,
+                                    tint = MaterialTheme.colorScheme.onSecondary,
                                     modifier = Modifier.size(18.dp)
                                 )
                             }
@@ -481,13 +416,15 @@ fun HomeScreen(
                     HomeQuickActionTile(
                         title = "سرویس جدید",
                         icon = Icons.Outlined.Build,
-                        onClick = { serviceDialogPart = null to (state.selectedPart ?: TruckPartType.ENGINE) },
+                        accentColor = BrandRed,
+                        onClick = { serviceDialogPart = null to TruckPartType.ENGINE },
                         testTag = "home_add_service_button",
                         modifier = Modifier.weight(1f)
                     )
                     HomeQuickActionTile(
                         title = "هزینه جدید",
                         icon = Icons.Outlined.AccountBalanceWallet,
+                        accentColor = if (isLight) NavyInk else Color(0xFF93C5FD),
                         onClick = { showAddExpenseSheet = true },
                         testTag = "home_add_expense_button",
                         modifier = Modifier.weight(1f)
@@ -495,6 +432,7 @@ fun HomeScreen(
                     HomeQuickActionTile(
                         title = "یادآور جدید",
                         icon = Icons.Outlined.Notifications,
+                        accentColor = WarmOrange,
                         onClick = { showAddReminderSheet = true },
                         testTag = "home_add_reminder_button",
                         modifier = Modifier.weight(1f)
@@ -537,8 +475,10 @@ fun HomeScreen(
                             val s = row.summary
                             UpcomingServiceOrReminderCard(
                                 title = s.part.name,
+                                partType = s.part.partType,
+                                status = s.status,
                                 primaryLabel = if (s.part.lastPerformedKm > 0L) "کیلومتر قبلی" else null,
-                                primaryValue = if (s.part.lastPerformedKm > 0L) formatNumber(s.part.lastPerformedKm) else null,
+                                primaryValue = if (s.part.lastPerformedKm > 0L) "${formatNumber(s.part.lastPerformedKm)} کیلومتر" else null,
                                 secondaryLabel = "تاریخ قبلی",
                                 secondaryValue = JalaliCalendar.fromMillis(s.part.lastPerformedDateMillis).formatNumeric(),
                                 remainingValueText = formatServiceRemainingShort(s),
@@ -556,12 +496,14 @@ fun HomeScreen(
                         is HomeUpcomingRow.DocumentRow -> {
                             val d = row.docStatus
                             val remLabel = when {
-                                d.daysLeft < 0 -> "${abs(d.daysLeft).toString().toPersianDigits()} روز گذشته"
+                                d.daysLeft < 0 -> "${formatNumber(abs(d.daysLeft))} روز گذشته"
                                 d.daysLeft == 0 -> "امروز"
-                                else -> "${d.daysLeft.toString().toPersianDigits()} روز"
+                                else -> "${formatNumber(d.daysLeft)} روز"
                             }
                             UpcomingServiceOrReminderCard(
                                 title = d.doc.title,
+                                partType = null,
+                                status = d.status,
                                 primaryLabel = null,
                                 primaryValue = null,
                                 secondaryLabel = "تاریخ سررسید",

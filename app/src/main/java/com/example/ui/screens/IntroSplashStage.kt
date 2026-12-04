@@ -40,7 +40,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -48,7 +47,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -61,9 +59,11 @@ import androidx.compose.ui.util.lerp
 import com.example.R
 import com.example.ui.components.BrandLogoMark
 import com.example.ui.components.OnboardingBrandCatalog
-import com.example.ui.theme.BackgroundMatteBlack
 import com.example.ui.theme.BrandRed
 import com.example.ui.theme.MonochromeWhite
+import com.example.ui.theme.NavyInk
+import com.example.ui.theme.WarmAmber
+import com.example.ui.theme.WarmOrange
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.PI
@@ -80,22 +80,22 @@ private data class ScatterBrandSlot(
 )
 
 private val WorldBrandScatterSlots = listOf(
-    ScatterBrandSlot(0.14f, 0.11f, 52.dp, 0.14f, -12f, 0.00f, 0.0f),
-    ScatterBrandSlot(0.50f, 0.08f, 48.dp, 0.12f, 6f, 0.05f, 1.1f),
-    ScatterBrandSlot(0.86f, 0.12f, 54.dp, 0.15f, 14f, 0.03f, 2.2f),
-    ScatterBrandSlot(0.28f, 0.22f, 44.dp, 0.11f, -8f, 0.08f, 0.7f),
-    ScatterBrandSlot(0.73f, 0.23f, 46.dp, 0.12f, 9f, 0.06f, 1.9f),
-    ScatterBrandSlot(0.10f, 0.34f, 50.dp, 0.13f, -16f, 0.10f, 2.8f),
-    ScatterBrandSlot(0.90f, 0.35f, 50.dp, 0.13f, 15f, 0.09f, 0.4f),
-    ScatterBrandSlot(0.13f, 0.56f, 48.dp, 0.12f, 10f, 0.11f, 1.5f),
-    ScatterBrandSlot(0.88f, 0.57f, 48.dp, 0.12f, -11f, 0.12f, 2.5f),
-    ScatterBrandSlot(0.26f, 0.69f, 46.dp, 0.13f, -7f, 0.07f, 0.9f),
-    ScatterBrandSlot(0.74f, 0.70f, 46.dp, 0.13f, 8f, 0.08f, 2.0f),
-    ScatterBrandSlot(0.12f, 0.81f, 52.dp, 0.14f, -14f, 0.04f, 1.3f),
-    ScatterBrandSlot(0.50f, 0.78f, 44.dp, 0.10f, 5f, 0.13f, 2.7f),
-    ScatterBrandSlot(0.88f, 0.82f, 52.dp, 0.14f, 12f, 0.05f, 0.2f),
-    ScatterBrandSlot(0.32f, 0.91f, 48.dp, 0.12f, -9f, 0.10f, 1.7f),
-    ScatterBrandSlot(0.69f, 0.91f, 48.dp, 0.12f, 11f, 0.09f, 2.9f)
+    ScatterBrandSlot(0.14f, 0.11f, 52.dp, 0.16f, -12f, 0.00f, 0.0f),
+    ScatterBrandSlot(0.50f, 0.08f, 48.dp, 0.13f, 6f, 0.05f, 1.1f),
+    ScatterBrandSlot(0.86f, 0.12f, 54.dp, 0.16f, 14f, 0.03f, 2.2f),
+    ScatterBrandSlot(0.28f, 0.22f, 44.dp, 0.12f, -8f, 0.08f, 0.7f),
+    ScatterBrandSlot(0.73f, 0.23f, 46.dp, 0.13f, 9f, 0.06f, 1.9f),
+    ScatterBrandSlot(0.10f, 0.34f, 50.dp, 0.14f, -16f, 0.10f, 2.8f),
+    ScatterBrandSlot(0.90f, 0.35f, 50.dp, 0.14f, 15f, 0.09f, 0.4f),
+    ScatterBrandSlot(0.13f, 0.56f, 48.dp, 0.13f, 10f, 0.11f, 1.5f),
+    ScatterBrandSlot(0.88f, 0.57f, 48.dp, 0.13f, -11f, 0.12f, 2.5f),
+    ScatterBrandSlot(0.26f, 0.69f, 46.dp, 0.14f, -7f, 0.07f, 0.9f),
+    ScatterBrandSlot(0.74f, 0.70f, 46.dp, 0.14f, 8f, 0.08f, 2.0f),
+    ScatterBrandSlot(0.12f, 0.81f, 52.dp, 0.15f, -14f, 0.04f, 1.3f),
+    ScatterBrandSlot(0.50f, 0.78f, 44.dp, 0.12f, 5f, 0.13f, 2.7f),
+    ScatterBrandSlot(0.88f, 0.82f, 52.dp, 0.15f, 12f, 0.05f, 0.2f),
+    ScatterBrandSlot(0.32f, 0.91f, 48.dp, 0.13f, -9f, 0.10f, 1.7f),
+    ScatterBrandSlot(0.69f, 0.91f, 48.dp, 0.13f, 11f, 0.09f, 2.9f)
 )
 
 @Composable
@@ -110,18 +110,25 @@ fun IntroSplashStage(
     val logoReveal = remember { Animatable(0f) }
     val brandsBurst = remember { Animatable(0f) }
     val titleReveal = remember { Animatable(0f) }
-    val ctaReveal = remember { Animatable(0f) }
+    var didAdvance by remember { mutableStateOf(false) }
+
+    fun proceedOnce() {
+        if (!didAdvance) {
+            didAdvance = true
+            onContinue()
+        }
+    }
 
     LaunchedEffect(Unit) {
-        logoReveal.animateTo(1f, tween(durationMillis = 460, easing = FastOutSlowInEasing))
-        delay(80)
+        logoReveal.animateTo(1f, tween(durationMillis = 480, easing = FastOutSlowInEasing))
+        delay(60)
         launch {
-            brandsBurst.animateTo(1f, tween(durationMillis = 1250, easing = FastOutSlowInEasing))
+            brandsBurst.animateTo(1f, tween(durationMillis = 1150, easing = FastOutSlowInEasing))
         }
-        delay(320)
+        delay(280)
         titleReveal.animateTo(1f, tween(durationMillis = 520, easing = LinearOutSlowInEasing))
-        delay(220)
-        ctaReveal.animateTo(1f, tween(durationMillis = 380, easing = LinearOutSlowInEasing))
+        delay(1250)
+        proceedOnce()
     }
 
     val driftTransition = rememberInfiniteTransition(label = "brandDrift")
@@ -135,34 +142,42 @@ fun IntroSplashStage(
         label = "driftPhase"
     )
 
+    // Warm Crimson-to-White vertical gradient splash with faint scattering world brands
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(BackgroundMatteBlack)
+            .background(
+                Brush.verticalGradient(
+                    colorStops = arrayOf(
+                        0.0f to Color(0xFF931212),
+                        0.42f to BrandRed,
+                        0.78f to Color(0xFFED6B5B),
+                        1.0f to Color(0xFFFDFCFB)
+                    )
+                )
+            )
             .onSizeChanged { containerSize = it }
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
-                enabled = ctaReveal.value > 0.75f,
-                onClick = onContinue
+                enabled = titleReveal.value > 0.4f,
+                onClick = { proceedOnce() }
             )
     ) {
-        // Subtle ambient crimson/obsidian studio depth
+        // Subtle Warm Autumn Glow aura behind the centered white mark
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(
                     Brush.radialGradient(
                         colors = listOf(
-                            BrandRed.copy(alpha = 0.22f * logoReveal.value),
-                            Color(0xFF140708).copy(alpha = 0.55f),
-                            BackgroundMatteBlack
+                            WarmOrange.copy(alpha = 0.24f * logoReveal.value),
+                            Color.Transparent
                         )
                     )
                 )
         )
 
-        // World & Iranian Truck Brand Logos emerging from underneath the center logo & spreading screen-wide
         if (containerSize.width > 0 && containerSize.height > 0) {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 Box(modifier = Modifier.fillMaxSize()) {
@@ -177,7 +192,6 @@ fun IntroSplashStage(
                         val slot = WorldBrandScatterSlots[index % WorldBrandScatterSlots.size]
                         val slotPx = with(density) { slot.sizeDp.toPx() }
 
-                        // Staggered progress per brand logo
                         val rawT = ((brandsBurst.value - slot.waveDelayFraction) / (1f - slot.waveDelayFraction))
                             .coerceIn(0f, 1f)
                         val easedT = FastOutSlowInEasing.transform(rawT)
@@ -191,6 +205,7 @@ fun IntroSplashStage(
                         val curY = lerp(originY, targetY, easedT) + driftY
                         val curScale = lerp(0.24f, 1.0f, easedT)
                         val curAlpha = (easedT * 1.4f).coerceAtMost(1f) * slot.targetAlpha
+                        val markTint = if (slot.ny > 0.72f) NavyInk else MonochromeWhite
 
                         Box(
                             modifier = Modifier
@@ -209,9 +224,9 @@ fun IntroSplashStage(
                             BrandLogoMark(
                                 brand = option.brand,
                                 size = slot.sizeDp,
-                                primaryTint = MonochromeWhite,
-                                accentTint = Color(0xFFFFB5B5),
-                                cutoutTextTint = BackgroundMatteBlack
+                                primaryTint = markTint,
+                                accentTint = if (slot.ny > 0.72f) BrandRed else WarmAmber,
+                                cutoutTextTint = BrandRed
                             )
                         }
                     }
@@ -219,7 +234,6 @@ fun IntroSplashStage(
             }
         }
 
-        // Centered App Logo + Title "کامیون من" emerging underneath + Start CTA
         val titleRisePx = with(density) { 18.dp.toPx() }
 
         Box(
@@ -234,12 +248,12 @@ fun IntroSplashStage(
                     .align(Alignment.Center)
                     .widthIn(max = 400.dp)
             ) {
-                // Centered App Logo (brands emerge from beneath this layer)
+                // Pure white transparent brand emblem (no black frame)
                 Box(
                     modifier = Modifier
-                        .size(126.dp)
+                        .size(136.dp)
                         .graphicsLayer {
-                            val s = lerp(0.76f, 1.0f, logoReveal.value)
+                            val s = lerp(0.72f, 1.0f, logoReveal.value)
                             scaleX = s
                             scaleY = s
                             alpha = logoReveal.value
@@ -248,11 +262,11 @@ fun IntroSplashStage(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(126.dp)
+                            .size(136.dp)
                             .background(
                                 Brush.radialGradient(
                                     colors = listOf(
-                                        BrandRed.copy(alpha = 0.42f),
+                                        MonochromeWhite.copy(alpha = 0.22f),
                                         Color.Transparent
                                     )
                                 ),
@@ -260,23 +274,19 @@ fun IntroSplashStage(
                             )
                     )
                     Image(
-                        painter = painterResource(id = R.drawable.app_brand_logo),
+                        painter = painterResource(id = R.drawable.ic_logo_white_mark),
                         contentDescription = "لوگوی کامیون من",
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .size(106.dp)
-                            .shadow(20.dp, RoundedCornerShape(26.dp), ambientColor = BrandRed, spotColor = BrandRed)
-                            .clip(RoundedCornerShape(26.dp))
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.size(104.dp)
                     )
                 }
 
-                Spacer(modifier = Modifier.height(22.dp))
+                Spacer(modifier = Modifier.height(18.dp))
 
-                // Title "کامیون من" appearing underneath logo
                 Text(
                     text = "کامیون من",
                     style = MaterialTheme.typography.displaySmall.copy(
-                        fontSize = 34.sp,
+                        fontSize = 36.sp,
                         fontWeight = FontWeight.Black
                     ),
                     color = MonochromeWhite,
@@ -287,40 +297,28 @@ fun IntroSplashStage(
                     }
                 )
 
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Text(
+                    text = "دستیار هوشمند نگهداری و حسابداری کشنده",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MonochromeWhite.copy(alpha = 0.92f),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.graphicsLayer {
+                        alpha = titleReveal.value
+                        translationY = (1f - titleReveal.value) * titleRisePx
+                    }
+                )
+
+                Spacer(modifier = Modifier.height(14.dp))
 
                 Box(
                     modifier = Modifier
-                        .width(44.dp)
+                        .width(48.dp)
                         .height(3.5.dp)
                         .clip(RoundedCornerShape(2.dp))
                         .graphicsLayer { alpha = titleReveal.value }
-                        .background(BrandRed)
-                )
-            }
-
-            Button(
-                onClick = onContinue,
-                shape = RoundedCornerShape(50),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = BrandRed,
-                    contentColor = MonochromeWhite
-                ),
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .widthIn(max = 260.dp)
-                    .fillMaxWidth()
-                    .height(52.dp)
-                    .graphicsLayer {
-                        alpha = ctaReveal.value
-                        translationY = (1f - ctaReveal.value) * 16f
-                    }
-                    .testTag("onboarding_intro_start")
-            ) {
-                Text(
-                    text = "شروع",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                        .background(WarmAmber)
                 )
             }
         }

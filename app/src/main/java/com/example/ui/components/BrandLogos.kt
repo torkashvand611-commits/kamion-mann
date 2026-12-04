@@ -207,11 +207,17 @@ object OnboardingBrandCatalog {
             seriesType == "Magnum" -> "Magnum"
             seriesType == "J6P" -> "J6P ($variant)"
             seriesType == "Alborz" -> "Alborz ($variant)"
-            seriesType == "مایلر کشنده" -> "بنز مایلر کشنده $variant"
+            seriesType == "مایلر کشنده" -> "Benz 1924 Tractor"
             seriesType in listOf("FH", "FM", "NH", "F", "R", "S", "G", "P", "T", "XF", "KX", "BD", "HT", "U", "U+") ->
                 "$seriesType$variant"
             else -> "$seriesType $variant"
         }
+    }
+
+    fun englishTitleForBrand(brand: String): String {
+        return options.firstOrNull {
+            it.brand == brand || it.subtitleFa == brand || it.englishTitle.equals(brand, ignoreCase = true)
+        }?.englishTitle ?: brand.uppercase()
     }
 }
 

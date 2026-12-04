@@ -1,6 +1,8 @@
 package com.example.domain
 
+import androidx.annotation.DrawableRes
 import androidx.compose.ui.graphics.Color
+import com.example.R
 import com.example.ui.theme.StatusDueOrange
 import com.example.ui.theme.StatusNormalGreen
 import com.example.ui.theme.StatusOverdueRed
@@ -14,6 +16,38 @@ enum class TruckPartType(val persianTitle: String, val shortTitle: String) {
     TIRES("لاستیک‌ها", "لاستیک"),
     FUEL("سیستم سوخت و باک", "سوخت"),
     CABIN_DOCS("کابین، برق و مدارک", "کابین")
+}
+
+enum class TrailerType(
+    val persianTitle: String,
+    val englishTitle: String
+) {
+    TRANSIT("ترانزیت (چادری)", "Transit"),
+    REEFER("یخچالی", "Reefer"),
+    DUMP("کمپرسی", "Tipper"),
+    TANKER("تانکر", "Tanker"),
+    FLATBED("کفی", "Flatbed"),
+    CONTAINER("تیغه / کانتینربر", "Container");
+
+    @DrawableRes
+    fun heroDrawableRes(): Int = when (this) {
+        TRANSIT -> R.drawable.img_truck_transit
+        REEFER -> R.drawable.img_truck_reefer
+        DUMP -> R.drawable.img_truck_dump
+        TANKER -> R.drawable.img_truck_tanker
+        FLATBED, CONTAINER -> R.drawable.img_truck_flatbed
+    }
+
+    companion object {
+        fun fromString(raw: String?): TrailerType {
+            if (raw.isNullOrBlank()) return TRANSIT
+            return entries.firstOrNull {
+                it.name.equals(raw, ignoreCase = true) ||
+                    it.persianTitle == raw ||
+                    it.englishTitle.equals(raw, ignoreCase = true)
+            } ?: TRANSIT
+        }
+    }
 }
 
 enum class PartStatus(val persianLabel: String, val color: Color, val priority: Int) {
@@ -31,6 +65,7 @@ enum class ExpenseCategory(val persianTitle: String) {
     OIL_FILTER("روغن و فیلتر"),
     TIRES("لاستیک"),
     FUEL("سوخت"),
+    SALARY("حقوق"),
     OTHER("سایر")
 }
 
@@ -49,6 +84,12 @@ enum class TirePosition(val persianTitle: String) {
 data class TruckCatalogPreset(
     val brand: String,
     val models: List<String>
+)
+
+data class ServiceTemplatePreset(
+    val name: String,
+    val partType: TruckPartType,
+    val defaultIntervalKm: Long
 )
 
 object TruckCatalog {
@@ -76,6 +117,26 @@ object TruckCatalog {
         "بیمه بدنه",
         "معاینه فنی",
         "کارت هوشمند",
-        "گواهینامه"
+        "گواهینامه",
+        "کارت سلامت",
+        "سررسید چک",
+        "قسط"
+    )
+
+    val serviceTemplates = listOf(
+        ServiceTemplatePreset(
+            name = "سرویس کامل روغن و فیلترها (موتور + روغن + گازوئیل + آب‌گیر)",
+            partType = TruckPartType.ENGINE,
+            defaultIntervalKm = 20_000L
+        ),
+        ServiceTemplatePreset("تعویض روغن موتور", TruckPartType.ENGINE, 20_000L),
+        ServiceTemplatePreset("فیلتر روغن و هوا", TruckPartType.ENGINE, 20_000L),
+        ServiceTemplatePreset("فیلتر گازوئیل و آب‌گیر", TruckPartType.FUEL, 25_000L),
+        ServiceTemplatePreset("روغن گیربکس", TruckPartType.DRIVETRAIN, 100_000L),
+        ServiceTemplatePreset("روغن دیفرانسیل", TruckPartType.DRIVETRAIN, 100_000L),
+        ServiceTemplatePreset("لنت و سرویس ترمز", TruckPartType.BRAKES, 50_000L),
+        ServiceTemplatePreset("تسمه، پولی و ضدیخ", TruckPartType.ENGINE, 60_000L),
+        ServiceTemplatePreset("باتری و برق کابین", TruckPartType.CABIN_DOCS, 80_000L),
+        ServiceTemplatePreset("بازدید و تعویض لاستیک", TruckPartType.TIRES, 120_000L)
     )
 }

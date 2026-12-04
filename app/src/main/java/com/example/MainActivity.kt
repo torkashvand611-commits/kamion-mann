@@ -142,7 +142,7 @@ private fun MyTruckAppRoot(
 
                 RootTruckState.NeedsOnboarding -> {
                     OnboardingScreen(
-                        onCompleteSetup = { firstName, fullName, driverPhone, avatarId, avatarFilePath, brand, model, year, odometerKm ->
+                        onCompleteSetup = { firstName, fullName, driverPhone, avatarId, avatarFilePath, brand, model, year, odometerKm, trailerType ->
                             scope.launch {
                                 container.preferences.setDriverIdentityExtras(
                                     firstName = firstName,
@@ -155,7 +155,8 @@ private fun MyTruckAppRoot(
                                     brand = brand,
                                     model = model,
                                     buildYear = year,
-                                    currentOdometerKm = odometerKm
+                                    currentOdometerKm = odometerKm,
+                                    trailerType = trailerType
                                 )
                             }
                         }

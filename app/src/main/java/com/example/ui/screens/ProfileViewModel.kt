@@ -84,7 +84,8 @@ class ProfileViewModel(
         brand: String,
         model: String,
         buildYear: Int,
-        odometerKm: Long
+        odometerKm: Long,
+        trailerType: String
     ) {
         viewModelScope.launch {
             val current = repository.getTruckProfileOnce() ?: return@launch
@@ -102,7 +103,8 @@ class ProfileViewModel(
                     brand = brand,
                     model = model,
                     buildYear = buildYear,
-                    currentOdometerKm = odometerKm
+                    currentOdometerKm = odometerKm,
+                    trailerType = trailerType
                 )
             )
             _feedback.value = "مشخصات کامیون ذخیره شد."

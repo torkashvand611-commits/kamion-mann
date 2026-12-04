@@ -7,6 +7,7 @@ import com.example.data.local.ServicePartEntity
 import com.example.data.local.TruckProfileEntity
 import com.example.util.JalaliCalendar
 import com.example.util.JalaliDate
+import com.example.util.formatNumber
 import com.example.util.toPersianDigits
 import java.util.concurrent.TimeUnit
 import kotlin.math.max
@@ -121,9 +122,9 @@ object TruckCalculators {
         val desc = buildString {
             if (remKm != null) {
                 when {
-                    remKm < 0L -> append("${(-remKm).toString().toPersianDigits()} کیلومتر عقب‌افتاده")
+                    remKm < 0L -> append("${formatNumber(-remKm)} کیلومتر عقب‌افتاده")
                     remKm == 0L -> append("موعد سرویس رسیده")
-                    else -> append("${remKm.toString().toPersianDigits()} کیلومتر مانده")
+                    else -> append("${formatNumber(remKm)} کیلومتر مانده")
                 }
             } else if (remDaysFromDate != null) {
                 when {

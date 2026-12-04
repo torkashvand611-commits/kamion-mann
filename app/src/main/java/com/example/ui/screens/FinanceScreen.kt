@@ -1,14 +1,12 @@
 package com.example.ui.screens
 
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,65 +14,70 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material.icons.outlined.ExpandLess
-import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.LocalGasStation
+import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.ReceiptLong
-import androidx.compose.material.icons.outlined.TrendingUp
 import androidx.compose.material.icons.outlined.WarningAmber
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.domain.ExpenseCategory
-import com.example.ui.components.JalaliDatePickerDialog
 import com.example.ui.components.MatteCard
 import com.example.ui.components.MatteSubCard
-import com.example.ui.components.MatteTextField
 import com.example.ui.components.OrangePrimaryButton
 import com.example.ui.components.StudioAtmosphereBox
 import com.example.ui.components.TintedIconBadge
+import com.example.ui.theme.BrandRed
+import com.example.ui.theme.NavyInk
 import com.example.ui.theme.StatusNormalGreen
 import com.example.ui.theme.StatusOverdueRed
+import com.example.ui.theme.WarmAmber
+import com.example.ui.theme.WarmOrange
 import com.example.util.JalaliCalendar
 import com.example.util.formatKm
+import com.example.util.formatNumber
 import com.example.util.formatToman
 import com.example.util.formatTomanShort
 import com.example.util.toPersianDigits
 import java.util.Locale
+
+private sealed interface LedgerRowItem {
+    val sortTime: Long
+    data class IncomeRow(val item: com.example.data.local.IncomeEntity, override val sortTime: Long) : LedgerRowItem
+    data class ExpenseRow(val item: com.example.data.local.ExpenseEntity, override val sortTime: Long) : LedgerRowItem
+}
 
 @Composable
 fun FinanceScreen(
@@ -82,32 +85,34 @@ fun FinanceScreen(
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    var showReportsExpanded by remember { mutableStateOf(true) }
-    var showAddExpenseSheet by remember { mutableStateOf(false) }
+    var showAddExpenseSheet by remember { mutableStateOf<ExpenseCategory?>(null) }
     var showAddFuelSheet by remember { mutableStateOf(false) }
     var showAddIncomeSheet by remember { mutableStateOf(false) }
 
+    val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
     val primary = MaterialTheme.colorScheme.primary
+    val secondary = MaterialTheme.colorScheme.secondary
+    val onSecondary = MaterialTheme.colorScheme.onSecondary
     val surfaceColor = MaterialTheme.colorScheme.surface
     val subSurface = MaterialTheme.colorScheme.surfaceVariant
     val onSurface = MaterialTheme.colorScheme.onSurface
     val onSurfaceVar = MaterialTheme.colorScheme.onSurfaceVariant
     val outlineColor = MaterialTheme.colorScheme.outline
-    val onPrimary = MaterialTheme.colorScheme.onPrimary
 
-    if (showAddExpenseSheet) {
-        AddExpenseSheet(
+    showAddExpenseSheet?.let { initialCat ->
+        FinanceAddExpenseSheet(
+            initialCategory = initialCat,
             currentOdometerKm = state.currentOdometerKm,
-            onDismiss = { showAddExpenseSheet = false },
+            onDismiss = { showAddExpenseSheet = null },
             onSave = { title, cat, amt, date, odo ->
                 viewModel.addExpense(title, cat, amt, date, odo)
-                showAddExpenseSheet = false
+                showAddExpenseSheet = null
             }
         )
     }
 
     if (showAddFuelSheet) {
-        AddFuelSheet(
+        FinanceAddFuelSheet(
             currentOdometerKm = state.currentOdometerKm,
             onDismiss = { showAddFuelSheet = false },
             onSave = { liters, amt, odo, date ->
@@ -118,7 +123,7 @@ fun FinanceScreen(
     }
 
     if (showAddIncomeSheet) {
-        AddIncomeSheet(
+        FinanceAddIncomeSheet(
             onDismiss = { showAddIncomeSheet = false },
             onSave = { amt, date, orig, dest ->
                 viewModel.addIncome(amt, date, orig, dest)
@@ -127,15 +132,35 @@ fun FinanceScreen(
         )
     }
 
+    val ledgerRows = remember(state.incomes, state.expenses, state.selectedFilter) {
+        val incRows = if (state.selectedFilter == LedgerFilter.ALL || state.selectedFilter == LedgerFilter.INCOME) {
+            state.incomes.map { LedgerRowItem.IncomeRow(it, it.dateMillis) }
+        } else emptyList()
+        val expRows = when (state.selectedFilter) {
+            LedgerFilter.INCOME -> emptyList()
+            LedgerFilter.SALARY -> state.expenses
+                .filter { it.category == ExpenseCategory.SALARY.name }
+                .map { LedgerRowItem.ExpenseRow(it, it.dateMillis) }
+            LedgerFilter.FUEL -> state.expenses
+                .filter { it.category == ExpenseCategory.FUEL.name }
+                .map { LedgerRowItem.ExpenseRow(it, it.dateMillis) }
+            LedgerFilter.OTHER -> state.expenses
+                .filter { it.category == ExpenseCategory.OTHER.name }
+                .map { LedgerRowItem.ExpenseRow(it, it.dateMillis) }
+            LedgerFilter.ALL -> state.expenses.map { LedgerRowItem.ExpenseRow(it, it.dateMillis) }
+        }
+        (incRows + expRows).sortedByDescending { it.sortTime }
+    }
+
     StudioAtmosphereBox(modifier = modifier) {
         LazyColumn(
             modifier = Modifier
                 .widthIn(max = 600.dp)
                 .fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 112.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 114.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Header + Add Action
+            // Top Header
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -149,24 +174,20 @@ fun FinanceScreen(
                             color = onSurface
                         )
                         Text(
-                            text = "مدیریت هزینه‌ها، سوخت و درآمد سفرها",
+                            text = "محاسبات مالی بر پایه تومان و کیلومتر",
                             style = MaterialTheme.typography.bodySmall,
                             color = onSurfaceVar
                         )
                     }
                     OrangePrimaryButton(
-                        text = when (state.selectedTab) {
-                            FinanceTab.EXPENSES -> "ثبت هزینه"
-                            FinanceTab.FUEL -> "ثبت سوخت"
-                            FinanceTab.INCOME -> "ثبت کرایه"
-                        },
+                        text = if (state.selectedTab == FinanceTab.SERVICES) "ثبت سرویس" else "ثبت مبلغ",
                         icon = Icons.Outlined.Add,
                         testTag = "finance_add_button",
                         onClick = {
-                            when (state.selectedTab) {
-                                FinanceTab.EXPENSES -> showAddExpenseSheet = true
-                                FinanceTab.FUEL -> showAddFuelSheet = true
-                                FinanceTab.INCOME -> showAddIncomeSheet = true
+                            if (state.selectedTab == FinanceTab.SERVICES) {
+                                showAddExpenseSheet = ExpenseCategory.SERVICE
+                            } else {
+                                showAddExpenseSheet = ExpenseCategory.OTHER
                             }
                         },
                         modifier = Modifier.height(44.dp)
@@ -174,7 +195,53 @@ fun FinanceScreen(
                 }
             }
 
-            // Fuel Consumption Spike Warning if triggered
+            // Two Main Separated Tabs: حساب‌وکتاب کل | هزینه سرویس‌ها
+            item {
+                val pillShape = RoundedCornerShape(16.dp)
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .shadow(
+                            elevation = if (isLight) 6.dp else 2.dp,
+                            shape = pillShape,
+                            ambientColor = NavyInk.copy(alpha = 0.14f)
+                        ),
+                    shape = pillShape,
+                    color = surfaceColor,
+                    border = BorderStroke(1.dp, if (isLight) Color.White.copy(alpha = 0.85f) else outlineColor),
+                    tonalElevation = 0.dp,
+                    shadowElevation = 0.dp
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(5.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        FinanceTab.entries.forEach { tab ->
+                            val active = tab == state.selectedTab
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(if (active) secondary else Color.Transparent)
+                                    .clickable { viewModel.selectTab(tab) }
+                                    .padding(vertical = 11.dp)
+                                    .testTag("finance_tab_${tab.name}"),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = tab.label,
+                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                    color = if (active) onSecondary else onSurface
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Fuel Consumption Spike Warning
             if (state.hasRecentFuelSpike) {
                 item {
                     MatteCard(
@@ -199,167 +266,297 @@ fun FinanceScreen(
                 }
             }
 
-            // Orbix-Style Analytics Hero Card
-            item {
-                MatteCard(contentPadding = PaddingValues(18.dp)) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { showReportsExpanded = !showReportsExpanded },
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            TintedIconBadge(
-                                icon = Icons.Outlined.TrendingUp,
-                                contentDescription = null,
-                                badgeSize = 32.dp,
-                                iconSize = 18.dp
-                            )
-                            Text("تراز و گزارش مالی", style = MaterialTheme.typography.titleMedium, color = onSurface)
-                        }
-                        Icon(
-                            imageVector = if (showReportsExpanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
-                            contentDescription = "باز و بسته کردن گزارش",
-                            tint = onSurface
+            when (state.selectedTab) {
+                FinanceTab.OVERVIEW -> {
+                    // 1. Net Worth Hero Card
+                    item {
+                        FinanceNetWorthHeroCard(
+                            netBalanceToman = state.netBalanceToman,
+                            totalIncomeToman = state.totalIncomeToman,
+                            totalExpenseToman = state.totalExpenseToman,
+                            onAddIncome = { showAddIncomeSheet = true },
+                            onAddExpense = { showAddExpenseSheet = ExpenseCategory.SALARY },
+                            onAddFuel = { showAddFuelSheet = true }
                         )
                     }
 
-                    if (showReportsExpanded) {
-                        Spacer(modifier = Modifier.height(14.dp))
+                    // 2. Five Core Totals: درآمد کل، هزینه‌ها، حقوق، خرج سرویس‌ها، سایر (و سوخت)
+                    item {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                FinanceMetricTile(
+                                    label = "درآمد کل",
+                                    value = formatTomanShort(state.totalIncomeToman),
+                                    accentColor = StatusNormalGreen,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                FinanceMetricTile(
+                                    label = "هزینه کل",
+                                    value = formatTomanShort(state.totalExpenseToman),
+                                    accentColor = BrandRed,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                FinanceMetricTile(
+                                    label = "حقوق",
+                                    value = formatTomanShort(state.salaryExpenseToman),
+                                    accentColor = if (isLight) NavyInk else Color(0xFF38BDF8),
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                FinanceMetricTile(
+                                    label = "خرج سرویس‌ها",
+                                    value = formatTomanShort(state.serviceExpenseToman),
+                                    accentColor = BrandRed,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                FinanceMetricTile(
+                                    label = "سوخت",
+                                    value = formatTomanShort(state.fuelExpenseToman),
+                                    accentColor = WarmOrange,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                FinanceMetricTile(
+                                    label = "سایر",
+                                    value = formatTomanShort(state.otherExpenseToman),
+                                    accentColor = WarmAmber,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+                    }
 
-                        // Hero Net Profit Banner
-                        val isPositive = state.monthNetProfitToman >= 0
-                        MatteSubCard(contentPadding = PaddingValues(14.dp)) {
+                    // 3. Spending Breakdown Donut Chart
+                    item {
+                        SpendingBreakdownDonutCard(
+                            serviceExpenseToman = state.serviceExpenseToman,
+                            fuelExpenseToman = state.fuelExpenseToman,
+                            salaryExpenseToman = state.salaryExpenseToman,
+                            otherExpenseToman = state.otherExpenseToman,
+                            totalExpenseToman = state.totalExpenseToman
+                        )
+                    }
+
+                    // 4. Monthly Income vs Expenses Paired Bar Chart
+                    item {
+                        MonthlyIncomeExpenseBarCard(points = state.monthlyPoints)
+                    }
+
+                    // 5. Fuel Average Pill Summary
+                    if (state.avgFuelLitersPer100Km != null || state.costPerKmToman != null) {
+                        item {
+                            MatteCard(cornerRadius = 20.dp, contentPadding = PaddingValues(16.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    state.avgFuelLitersPer100Km?.let { avg ->
+                                        Column {
+                                            Text("میانگین مصرف سوخت", style = MaterialTheme.typography.labelSmall, color = onSurfaceVar)
+                                            Text(
+                                                text = "${String.format(Locale.US, "%.1f", avg).toPersianDigits()} لیتر در ۱۰۰ کیلومتر",
+                                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                                color = onSurface
+                                            )
+                                        }
+                                    }
+                                    state.costPerKmToman?.let { cpk ->
+                                        Column(horizontalAlignment = Alignment.End) {
+                                            Text("هزینه هر کیلومتر", style = MaterialTheme.typography.labelSmall, color = onSurfaceVar)
+                                            Text(
+                                                text = formatToman(cpk),
+                                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                                color = primary
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // 6. Ledger Filter Chips + Combined Transactions
+                    item {
+                        LazyRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            contentPadding = PaddingValues(vertical = 2.dp)
+                        ) {
+                            items(LedgerFilter.entries) { filter ->
+                                val active = filter == state.selectedFilter
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(50))
+                                        .background(if (active) primary else surfaceColor)
+                                        .border(
+                                            1.dp,
+                                            if (active) primary else outlineColor,
+                                            RoundedCornerShape(50)
+                                        )
+                                        .clickable { viewModel.selectFilter(filter) }
+                                        .padding(horizontal = 14.dp, vertical = 7.dp)
+                                ) {
+                                    Text(
+                                        text = filter.label,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = if (active) MaterialTheme.colorScheme.onPrimary else onSurface,
+                                        fontWeight = if (active) FontWeight.Bold else FontWeight.Normal
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    if (ledgerRows.isEmpty()) {
+                        item {
+                            EmptyFinanceCard(
+                                icon = Icons.Outlined.ReceiptLong,
+                                title = "تراکنشی در این بخش ثبت نشده",
+                                message = "از دکمه‌های بالای صفحه برای ثبت درآمد، حقوق، سوخت یا سایر هزینه‌ها استفاده کنید."
+                            )
+                        }
+                    } else {
+                        item {
+                            MatteCard(cornerRadius = 22.dp, contentPadding = PaddingValues(16.dp)) {
+                                Text(
+                                    text = "گردش حساب (${formatNumber(ledgerRows.size)})",
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Black),
+                                    color = onSurface
+                                )
+                                Spacer(modifier = Modifier.height(10.dp))
+                                ledgerRows.forEachIndexed { idx, row ->
+                                    when (row) {
+                                        is LedgerRowItem.IncomeRow -> {
+                                            val inc = row.item
+                                            val routeLabel = if (inc.origin.isNotBlank() || inc.destination.isNotBlank()) {
+                                                "${inc.origin.ifBlank { "مبدأ" }} ← ${inc.destination.ifBlank { "مقصد" }}"
+                                            } else "درآمد / کرایه سفر"
+                                            LedgerTransactionRow(
+                                                title = routeLabel,
+                                                subtitle = "درآمد • ${JalaliCalendar.fromMillis(inc.dateMillis).formatNumeric()}",
+                                                amountText = "+ ${formatToman(inc.amount)}",
+                                                amountColor = StatusNormalGreen,
+                                                icon = Icons.Outlined.AccountBalanceWallet,
+                                                iconTint = StatusNormalGreen,
+                                                onDelete = { viewModel.deleteIncome(inc.id) }
+                                            )
+                                        }
+
+                                        is LedgerRowItem.ExpenseRow -> {
+                                            val exp = row.item
+                                            val cat = runCatching { ExpenseCategory.valueOf(exp.category) }
+                                                .getOrDefault(ExpenseCategory.OTHER)
+                                            val rowTint = when (cat) {
+                                                ExpenseCategory.SALARY -> if (isLight) NavyInk else Color(0xFF38BDF8)
+                                                ExpenseCategory.FUEL -> WarmOrange
+                                                ExpenseCategory.OTHER -> WarmAmber
+                                                else -> BrandRed
+                                            }
+                                            val rowIcon = when (cat) {
+                                                ExpenseCategory.SALARY -> Icons.Outlined.Payments
+                                                ExpenseCategory.FUEL -> Icons.Outlined.LocalGasStation
+                                                else -> serviceIconForItem(exp.title, exp.partType)
+                                            }
+                                            LedgerTransactionRow(
+                                                title = exp.title,
+                                                subtitle = "${cat.persianTitle} • ${JalaliCalendar.fromMillis(exp.dateMillis).formatNumeric()}" +
+                                                    (exp.odometerKm?.let { " • ${formatKm(it)}" } ?: ""),
+                                                amountText = "- ${formatToman(exp.amount)}",
+                                                amountColor = onSurface,
+                                                icon = rowIcon,
+                                                iconTint = rowTint,
+                                                onDelete = { viewModel.deleteExpense(exp.id) }
+                                            )
+                                        }
+                                    }
+                                    if (idx < ledgerRows.lastIndex) {
+                                        HorizontalDivider(
+                                            modifier = Modifier.padding(vertical = 8.dp),
+                                            thickness = 0.6.dp,
+                                            color = outlineColor.copy(alpha = 0.65f)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                FinanceTab.SERVICES -> {
+                    // Dedicated Service Expense Section
+                    item {
+                        MatteCard(cornerRadius = 22.dp, contentPadding = PaddingValues(18.dp)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Column {
-                                    Text("سود خالص این ماه", style = MaterialTheme.typography.labelMedium, color = onSurfaceVar)
-                                    Spacer(modifier = Modifier.height(2.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text("مجموع هزینه‌های سرویس و تعمیر", style = MaterialTheme.typography.labelMedium, color = onSurfaceVar)
+                                    Spacer(modifier = Modifier.height(4.dp))
                                     Text(
-                                        text = formatToman(state.monthNetProfitToman),
-                                        style = MaterialTheme.typography.headlineSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        color = if (isPositive) StatusNormalGreen else StatusOverdueRed
+                                        text = formatToman(state.serviceExpenseToman),
+                                        style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Black),
+                                        color = BrandRed
                                     )
                                 }
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .background((if (isPositive) StatusNormalGreen else StatusOverdueRed).copy(alpha = 0.12f))
-                                        .padding(horizontal = 10.dp, vertical = 5.dp)
-                                ) {
-                                    Text(
-                                        text = if (isPositive) "تراز مثبت" else "تراز منفی",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        color = if (isPositive) StatusNormalGreen else StatusOverdueRed
-                                    )
-                                }
+                                TintedIconBadge(
+                                    icon = Icons.Outlined.Build,
+                                    contentDescription = "هزینه سرویس‌ها",
+                                    tint = BrandRed,
+                                    badgeSize = 48.dp,
+                                    iconSize = 24.dp
+                                )
                             }
-                        }
-
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        // 3-Column Clean KPI Strip
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            ReportStatBox(
-                                label = "هزینه ماه",
-                                value = formatTomanShort(state.monthExpenseToman),
-                                modifier = Modifier.weight(1f)
-                            )
-                            ReportStatBox(
-                                label = "هزینه سال",
-                                value = formatTomanShort(state.yearExpenseToman),
-                                modifier = Modifier.weight(1f)
-                            )
-                            ReportStatBox(
-                                label = "هر کیلومتر",
-                                value = state.costPerKmToman?.let { formatTomanShort(it) } ?: "—",
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-
-                        // Orbix-style Vertical Bar Chart with dashed gridlines & rail tracks
-                        if (state.categoryBreakdown.isNotEmpty()) {
-                            Spacer(modifier = Modifier.height(18.dp))
-                            Text(
-                                text = "هزینه به تفکیک دسته",
-                                style = MaterialTheme.typography.titleSmall,
-                                color = onSurfaceVar
-                            )
                             Spacer(modifier = Modifier.height(12.dp))
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(138.dp)
-                            ) {
-                                // Subtle dashed horizontal reference lines
-                                Canvas(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(82.dp)
-                                        .align(Alignment.Center)
-                                ) {
-                                    val dash = PathEffect.dashPathEffect(floatArrayOf(8f, 8f), 0f)
-                                    listOf(0.15f, 0.5f, 0.85f).forEach { yFrac ->
-                                        drawLine(
-                                            color = outlineColor.copy(alpha = 0.5f),
-                                            start = Offset(0f, size.height * yFrac),
-                                            end = Offset(size.width, size.height * yFrac),
-                                            strokeWidth = 1.dp.toPx(),
-                                            pathEffect = dash
-                                        )
-                                    }
-                                }
-                                Row(
-                                    modifier = Modifier.fillMaxSize(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalAlignment = Alignment.Bottom
-                                ) {
-                                    state.categoryBreakdown.take(6).forEach { item ->
-                                        Column(
-                                            modifier = Modifier.weight(1f),
-                                            horizontalAlignment = Alignment.CenterHorizontally,
-                                            verticalArrangement = Arrangement.Bottom
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                FinanceMetricTile(
+                                    label = "تعداد اقلام",
+                                    value = formatNumber(state.serviceExpenses.size),
+                                    accentColor = if (isLight) NavyInk else Color(0xFF38BDF8),
+                                    modifier = Modifier.weight(1f)
+                                )
+                                FinanceMetricTile(
+                                    label = "هر کیلومتر سرویس",
+                                    value = state.serviceCostPerKmToman?.let { formatTomanShort(it) } ?: "—",
+                                    accentColor = WarmOrange,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+                    }
+
+                    if (state.serviceCategoryBreakdown.isNotEmpty()) {
+                        item {
+                            MatteCard(cornerRadius = 22.dp, contentPadding = PaddingValues(18.dp)) {
+                                Text(
+                                    text = "ریز دسته‌بندی هزینه سرویس‌ها",
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Black),
+                                    color = onSurface
+                                )
+                                Spacer(modifier = Modifier.height(12.dp))
+                                state.serviceCategoryBreakdown.forEach { catItem ->
+                                    Column(modifier = Modifier.padding(vertical = 4.dp)) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween
                                         ) {
-                                            Text(
-                                                text = formatTomanShort(item.totalToman),
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = onSurface,
-                                                fontWeight = FontWeight.SemiBold,
-                                                maxLines = 1
-                                            )
-                                            Spacer(modifier = Modifier.height(6.dp))
+                                            Text(catItem.category.persianTitle, style = MaterialTheme.typography.labelMedium, color = onSurface)
+                                            Text(formatToman(catItem.totalToman), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = BrandRed)
+                                        }
+                                        Spacer(modifier = Modifier.height(5.dp))
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(10.dp)
+                                                .clip(RoundedCornerShape(999.dp))
+                                                .background(subSurface)
+                                        ) {
                                             Box(
                                                 modifier = Modifier
-                                                    .width(16.dp)
-                                                    .height(78.dp)
-                                                    .clip(RoundedCornerShape(8.dp))
-                                                    .background(subSurface),
-                                                contentAlignment = Alignment.BottomCenter
-                                            ) {
-                                                Box(
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .height((78f * item.fractionOfMax.coerceIn(0.16f, 1f)).dp)
-                                                        .clip(RoundedCornerShape(8.dp))
-                                                        .background(primary)
-                                                )
-                                            }
-                                            Spacer(modifier = Modifier.height(6.dp))
-                                            Text(
-                                                text = item.category.persianTitle,
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = onSurfaceVar,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
+                                                    .fillMaxWidth(catItem.fractionOfMax.coerceIn(0.10f, 1f))
+                                                    .height(10.dp)
+                                                    .clip(RoundedCornerShape(999.dp))
+                                                    .background(BrandRed)
                                             )
                                         }
                                     }
@@ -367,254 +564,42 @@ fun FinanceScreen(
                             }
                         }
                     }
-                }
-            }
 
-            // 3 Tabs: هزینه، سوخت، درآمد
-            item {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(surfaceColor)
-                        .border(1.dp, outlineColor, RoundedCornerShape(14.dp))
-                        .padding(4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    FinanceTab.entries.forEach { tab ->
-                        val active = tab == state.selectedTab
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(if (active) primary else Color.Transparent)
-                                .clickable { viewModel.selectTab(tab) }
-                                .padding(vertical = 10.dp)
-                                .testTag("finance_tab_${tab.name}"),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = tab.label,
-                                style = MaterialTheme.typography.labelLarge,
-                                color = if (active) onPrimary else onSurface
-                            )
-                        }
-                    }
-                }
-            }
-
-            // Tab Contents (Unified grouped lists)
-            when (state.selectedTab) {
-                FinanceTab.EXPENSES -> {
-                    if (state.expenses.isEmpty()) {
+                    if (state.serviceExpenses.isEmpty()) {
                         item {
                             EmptyFinanceCard(
-                                icon = Icons.Outlined.ReceiptLong,
-                                title = "هنوز هزینه‌ای ثبت نشده",
-                                message = "هزینه‌های تعمیر، عوارض، پارکینگ یا بیمه را با دکمه «ثبت هزینه» ثبت کنید."
+                                icon = Icons.Outlined.Build,
+                                title = "هنوز هزینه سرویسی ثبت نشده",
+                                message = "هزینه‌های روغن، فیلتر، قطعات، دستمزد و تعمیرات کامیون در این بخش نمایش داده می‌شوند."
                             )
                         }
                     } else {
                         item {
-                            MatteCard(contentPadding = PaddingValues(16.dp)) {
-                                state.expenses.forEachIndexed { index, exp ->
+                            MatteCard(cornerRadius = 22.dp, contentPadding = PaddingValues(16.dp)) {
+                                Text(
+                                    text = "سابقه هزینه‌های سرویس (${formatNumber(state.serviceExpenses.size)})",
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Black),
+                                    color = onSurface
+                                )
+                                Spacer(modifier = Modifier.height(10.dp))
+                                state.serviceExpenses.forEachIndexed { index, exp ->
                                     val catTitle = runCatching { ExpenseCategory.valueOf(exp.category).persianTitle }
-                                        .getOrDefault("سایر")
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(exp.title, style = MaterialTheme.typography.titleSmall, color = onSurface)
-                                            Text(
-                                                "$catTitle • ${JalaliCalendar.fromMillis(exp.dateMillis).formatNumeric()}" +
-                                                    (exp.odometerKm?.let { " • ${formatKm(it)}" } ?: ""),
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = onSurfaceVar
-                                            )
-                                        }
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Text(formatToman(exp.amount), style = MaterialTheme.typography.labelLarge, color = onSurface)
-                                            IconButton(onClick = { viewModel.deleteExpense(exp.id) }) {
-                                                Icon(Icons.Outlined.DeleteOutline, contentDescription = "حذف", tint = onSurfaceVar)
-                                            }
-                                        }
-                                    }
-                                    if (index < state.expenses.lastIndex) {
+                                        .getOrDefault("سرویس")
+                                    LedgerTransactionRow(
+                                        title = exp.title,
+                                        subtitle = "$catTitle • ${JalaliCalendar.fromMillis(exp.dateMillis).formatNumeric()}" +
+                                            (exp.odometerKm?.let { " • ${formatKm(it)}" } ?: ""),
+                                        amountText = formatToman(exp.amount),
+                                        amountColor = BrandRed,
+                                        icon = serviceIconForItem(exp.title, exp.partType),
+                                        iconTint = BrandRed,
+                                        onDelete = { viewModel.deleteExpense(exp.id) }
+                                    )
+                                    if (index < state.serviceExpenses.lastIndex) {
                                         HorizontalDivider(
-                                            modifier = Modifier.padding(vertical = 10.dp),
-                                            thickness = 0.8.dp,
-                                            color = outlineColor.copy(alpha = 0.7f)
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                FinanceTab.FUEL -> {
-                    val fuelWithValues = state.fuelEntries.filter { it.litersPer100Km != null }.take(6).reversed()
-                    if (fuelWithValues.isNotEmpty()) {
-                        item {
-                            MatteCard(contentPadding = PaddingValues(18.dp)) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Text("نمودار مصرف سوخت (لیتر / ۱۰۰ کم)", style = MaterialTheme.typography.titleSmall, color = onSurface)
-                                    state.avgFuelLitersPer100Km?.let { avg ->
-                                        Text(
-                                            "میانگین: ${String.format(Locale.US, "%.1f", avg).toPersianDigits()}",
-                                            style = MaterialTheme.typography.labelMedium,
-                                            fontWeight = FontWeight.Bold,
-                                            color = onSurface
-                                        )
-                                    }
-                                }
-                                Spacer(modifier = Modifier.height(14.dp))
-                                val maxL = (fuelWithValues.maxOfOrNull { it.litersPer100Km ?: 0.0 } ?: 40.0).coerceAtLeast(10.0)
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(106.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                    verticalAlignment = Alignment.Bottom
-                                ) {
-                                    fuelWithValues.forEach { entry ->
-                                        val valL = entry.litersPer100Km ?: 0.0
-                                        val frac = (valL / maxL).toFloat().coerceIn(0.15f, 1f)
-                                        Column(
-                                            modifier = Modifier.weight(1f),
-                                            horizontalAlignment = Alignment.CenterHorizontally,
-                                            verticalArrangement = Arrangement.Bottom
-                                        ) {
-                                            Text(
-                                                text = String.format(Locale.US, "%.0f", valL).toPersianDigits(),
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = if (entry.isSpike) StatusOverdueRed else onSurface
-                                            )
-                                            Spacer(modifier = Modifier.height(5.dp))
-                                            Box(
-                                                modifier = Modifier
-                                                    .width(18.dp)
-                                                    .height(74.dp)
-                                                    .clip(RoundedCornerShape(8.dp))
-                                                    .background(subSurface),
-                                                contentAlignment = Alignment.BottomCenter
-                                            ) {
-                                                Box(
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .height((74 * frac).dp)
-                                                        .clip(RoundedCornerShape(8.dp))
-                                                        .background(if (entry.isSpike) StatusOverdueRed else primary)
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    if (state.fuelEntries.isEmpty()) {
-                        item {
-                            EmptyFinanceCard(
-                                icon = Icons.Outlined.LocalGasStation,
-                                title = "سوخت‌گیری ثبت نشده",
-                                message = "با ثبت ۲ سوخت‌گیری و کیلومتر، مصرف هر ۱۰۰ کیلومتر خودکار محاسبه می‌شود."
-                            )
-                        }
-                    } else {
-                        item {
-                            MatteCard(contentPadding = PaddingValues(16.dp)) {
-                                state.fuelEntries.forEachIndexed { index, item ->
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(
-                                                "${item.log.liters.toInt().toString().toPersianDigits()} لیتر • ${formatKm(item.log.odometerKm)}",
-                                                style = MaterialTheme.typography.titleSmall,
-                                                color = onSurface
-                                            )
-                                            val consText = item.litersPer100Km?.let {
-                                                "مصرف: ${String.format(Locale.US, "%.1f", it).toPersianDigits()} لیتر در ۱۰۰ کم" +
-                                                    if (item.isSpike) " (افزایش ناگهانی!)" else ""
-                                            } ?: "اولین ثبت (برای محاسبه مصرف ثبت بعدی لازم است)"
-                                            Text(
-                                                consText,
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = if (item.isSpike) StatusOverdueRed else onSurfaceVar
-                                            )
-                                        }
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Text(formatToman(item.log.amount), style = MaterialTheme.typography.labelLarge, color = onSurface)
-                                            IconButton(onClick = { viewModel.deleteFuel(item.log.id) }) {
-                                                Icon(Icons.Outlined.DeleteOutline, contentDescription = "حذف", tint = onSurfaceVar)
-                                            }
-                                        }
-                                    }
-                                    if (index < state.fuelEntries.lastIndex) {
-                                        HorizontalDivider(
-                                            modifier = Modifier.padding(vertical = 10.dp),
+                                            modifier = Modifier.padding(vertical = 8.dp),
                                             thickness = 0.6.dp,
-                                            color = outlineColor
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                FinanceTab.INCOME -> {
-                    if (state.incomes.isEmpty()) {
-                        item {
-                            EmptyFinanceCard(
-                                icon = Icons.Outlined.AccountBalanceWallet,
-                                title = "کرایه‌ای ثبت نشده",
-                                message = "درآمد سفرها را با مبدأ و مقصد ثبت کنید تا سود خالص ماهانه محاسبه شود."
-                            )
-                        }
-                    } else {
-                        item {
-                            MatteCard(contentPadding = PaddingValues(16.dp)) {
-                                state.incomes.forEachIndexed { index, inc ->
-                                    val routeLabel = if (inc.origin.isNotBlank() || inc.destination.isNotBlank()) {
-                                        "${inc.origin.ifBlank { "مبدأ" }} ← ${inc.destination.ifBlank { "مقصد" }}"
-                                    } else {
-                                        "کرایه سفر"
-                                    }
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(routeLabel, style = MaterialTheme.typography.titleSmall, color = onSurface)
-                                            Text(
-                                                JalaliCalendar.fromMillis(inc.dateMillis).formatNumeric(),
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = onSurfaceVar
-                                            )
-                                        }
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Text("+ ${formatToman(inc.amount)}", style = MaterialTheme.typography.labelLarge, color = StatusNormalGreen)
-                                            IconButton(onClick = { viewModel.deleteIncome(inc.id) }) {
-                                                Icon(Icons.Outlined.DeleteOutline, contentDescription = "حذف", tint = onSurfaceVar)
-                                            }
-                                        }
-                                    }
-                                    if (index < state.incomes.lastIndex) {
-                                        HorizontalDivider(
-                                            modifier = Modifier.padding(vertical = 10.dp),
-                                            thickness = 0.6.dp,
-                                            color = outlineColor
+                                            color = outlineColor.copy(alpha = 0.65f)
                                         )
                                     }
                                 }
@@ -628,23 +613,96 @@ fun FinanceScreen(
 }
 
 @Composable
-private fun ReportStatBox(
+private fun FinanceMetricTile(
     label: String,
     value: String,
-    modifier: Modifier = Modifier,
-    valueColor: Color = MaterialTheme.colorScheme.onSurface
+    accentColor: Color,
+    modifier: Modifier = Modifier
 ) {
     MatteSubCard(modifier = modifier, contentPadding = PaddingValues(10.dp)) {
-        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-        Spacer(modifier = Modifier.height(4.dp))
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(7.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(accentColor)
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Spacer(modifier = Modifier.height(5.dp))
         Text(
             text = value,
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold,
-            color = valueColor,
+            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+            color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
+    }
+}
+
+@Composable
+private fun LedgerTransactionRow(
+    title: String,
+    subtitle: String,
+    amountText: String,
+    amountColor: Color,
+    icon: ImageVector,
+    iconTint: Color,
+    onDelete: () -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Row(
+            modifier = Modifier.weight(1f),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            TintedIconBadge(
+                icon = icon,
+                contentDescription = title,
+                tint = iconTint,
+                badgeSize = 38.dp,
+                iconSize = 19.dp
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = amountText,
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                color = amountColor
+            )
+            IconButton(onClick = onDelete) {
+                Icon(Icons.Outlined.DeleteOutline, contentDescription = "حذف", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
     }
 }
 
@@ -670,234 +728,6 @@ private fun EmptyFinanceCard(
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
-@Composable
-private fun AddExpenseSheet(
-    currentOdometerKm: Long,
-    onDismiss: () -> Unit,
-    onSave: (title: String, category: ExpenseCategory, amount: Long, dateMillis: Long, odometerKm: Long?) -> Unit
-) {
-    var title by remember { mutableStateOf("") }
-    var category by remember { mutableStateOf(ExpenseCategory.SERVICE) }
-    var amountText by remember { mutableStateOf("") }
-    var odoText by remember { mutableStateOf(currentOdometerKm.toString()) }
-    var dateMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    var showDatePicker by remember { mutableStateOf(false) }
-
-    if (showDatePicker) {
-        JalaliDatePickerDialog(
-            initialDate = JalaliCalendar.fromMillis(dateMillis),
-            onDismiss = { showDatePicker = false },
-            onConfirm = { dateMillis = JalaliCalendar.toMillis(it); showDatePicker = false }
-        )
-    }
-
-    val onSurface = MaterialTheme.colorScheme.onSurface
-    val onSurfaceVar = MaterialTheme.colorScheme.onSurfaceVariant
-    val subSurface = MaterialTheme.colorScheme.surfaceVariant
-    val onPrimary = MaterialTheme.colorScheme.onPrimary
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MaterialTheme.colorScheme.surface,
-        contentColor = onSurface
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Text("ثبت هزینه جدید", style = MaterialTheme.typography.titleLarge)
-            MatteTextField(value = title, onValueChange = { title = it }, label = "عنوان هزینه", placeholder = "مثلاً تعویض فیلتر")
-
-            Text("دسته‌بندی", style = MaterialTheme.typography.labelMedium, color = onSurfaceVar)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                ExpenseCategory.entries.forEach { cat ->
-                    val active = cat == category
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (active) MaterialTheme.colorScheme.primary else subSurface)
-                            .border(
-                                1.dp,
-                                if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
-                                RoundedCornerShape(10.dp)
-                            )
-                            .clickable { category = cat }
-                            .padding(horizontal = 10.dp, vertical = 6.dp)
-                    ) {
-                        Text(cat.persianTitle, style = MaterialTheme.typography.labelSmall, color = if (active) onPrimary else onSurface)
-                    }
-                }
-            }
-
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                MatteTextField(
-                    value = amountText,
-                    onValueChange = { amountText = it },
-                    label = "مبلغ (تومان)",
-                    keyboardType = KeyboardType.Number,
-                    modifier = Modifier.weight(1f)
-                )
-                MatteTextField(
-                    value = odoText,
-                    onValueChange = { odoText = it },
-                    label = "کیلومتر",
-                    keyboardType = KeyboardType.Number,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-
-            MatteSubCard(onClick = { showDatePicker = true }) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("تاریخ", style = MaterialTheme.typography.bodyMedium, color = onSurfaceVar)
-                    Text(JalaliCalendar.fromMillis(dateMillis).formatNumeric(), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = onSurface)
-                }
-            }
-
-            OrangePrimaryButton(
-                text = "ذخیره هزینه",
-                onClick = {
-                    val amt = amountText.toLongOrNull() ?: 0L
-                    if (title.isNotBlank() && amt > 0L) {
-                        onSave(title.trim(), category, amt, dateMillis, odoText.toLongOrNull())
-                    }
-                },
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(modifier = Modifier.height(18.dp))
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun AddFuelSheet(
-    currentOdometerKm: Long,
-    onDismiss: () -> Unit,
-    onSave: (liters: Double, amount: Long, odometerKm: Long, dateMillis: Long) -> Unit
-) {
-    var litersText by remember { mutableStateOf("") }
-    var amountText by remember { mutableStateOf("") }
-    var odoText by remember { mutableStateOf(currentOdometerKm.toString()) }
-    var dateMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    var showDatePicker by remember { mutableStateOf(false) }
-
-    if (showDatePicker) {
-        JalaliDatePickerDialog(
-            initialDate = JalaliCalendar.fromMillis(dateMillis),
-            onDismiss = { showDatePicker = false },
-            onConfirm = { dateMillis = JalaliCalendar.toMillis(it); showDatePicker = false }
-        )
-    }
-
-    val onSurface = MaterialTheme.colorScheme.onSurface
-    val onSurfaceVar = MaterialTheme.colorScheme.onSurfaceVariant
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MaterialTheme.colorScheme.surface,
-        contentColor = onSurface
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Text("ثبت سوخت‌گیری", style = MaterialTheme.typography.titleLarge)
-            MatteTextField(value = litersText, onValueChange = { litersText = it }, label = "مقدار سوخت (لیتر)", keyboardType = KeyboardType.Decimal)
-            MatteTextField(value = amountText, onValueChange = { amountText = it }, label = "مبلغ کل (تومان)", keyboardType = KeyboardType.Number)
-            MatteTextField(value = odoText, onValueChange = { odoText = it }, label = "کیلومتر فعلی", keyboardType = KeyboardType.Number)
-            MatteSubCard(onClick = { showDatePicker = true }) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("تاریخ سوخت‌گیری", style = MaterialTheme.typography.bodyMedium, color = onSurfaceVar)
-                    Text(JalaliCalendar.fromMillis(dateMillis).formatNumeric(), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = onSurface)
-                }
-            }
-            OrangePrimaryButton(
-                text = "ثبت سوخت",
-                onClick = {
-                    val l = litersText.toDoubleOrNull() ?: 0.0
-                    val amt = amountText.toLongOrNull() ?: 0L
-                    val odo = odoText.toLongOrNull() ?: currentOdometerKm
-                    if (l > 0.0) {
-                        onSave(l, amt, odo, dateMillis)
-                    }
-                },
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(modifier = Modifier.height(18.dp))
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun AddIncomeSheet(
-    onDismiss: () -> Unit,
-    onSave: (amount: Long, dateMillis: Long, origin: String, destination: String) -> Unit
-) {
-    var amountText by remember { mutableStateOf("") }
-    var origin by remember { mutableStateOf("") }
-    var destination by remember { mutableStateOf("") }
-    var dateMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    var showDatePicker by remember { mutableStateOf(false) }
-
-    if (showDatePicker) {
-        JalaliDatePickerDialog(
-            initialDate = JalaliCalendar.fromMillis(dateMillis),
-            onDismiss = { showDatePicker = false },
-            onConfirm = { dateMillis = JalaliCalendar.toMillis(it); showDatePicker = false }
-        )
-    }
-
-    val onSurface = MaterialTheme.colorScheme.onSurface
-    val onSurfaceVar = MaterialTheme.colorScheme.onSurfaceVariant
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MaterialTheme.colorScheme.surface,
-        contentColor = onSurface
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Text("ثبت کرایه سفر", style = MaterialTheme.typography.titleLarge)
-            MatteTextField(value = amountText, onValueChange = { amountText = it }, label = "مبلغ کرایه (تومان)", keyboardType = KeyboardType.Number)
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                MatteTextField(value = origin, onValueChange = { origin = it }, label = "مبدأ (اختیاری)", modifier = Modifier.weight(1f))
-                MatteTextField(value = destination, onValueChange = { destination = it }, label = "مقصد (اختیاری)", modifier = Modifier.weight(1f))
-            }
-            MatteSubCard(onClick = { showDatePicker = true }) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("تاریخ سفر", style = MaterialTheme.typography.bodyMedium, color = onSurfaceVar)
-                    Text(JalaliCalendar.fromMillis(dateMillis).formatNumeric(), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = onSurface)
-                }
-            }
-            OrangePrimaryButton(
-                text = "ثبت درآمد",
-                onClick = {
-                    val amt = amountText.toLongOrNull() ?: 0L
-                    if (amt > 0L) {
-                        onSave(amt, dateMillis, origin.trim(), destination.trim())
-                    }
-                },
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(modifier = Modifier.height(18.dp))
         }
     }
 }

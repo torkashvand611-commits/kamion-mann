@@ -167,7 +167,7 @@ fun DriverProfileStep(
                 textAlign = TextAlign.Center
             )
 
-            // Horizontal Strip: Gallery Picker + 6 Built-in Driver Avatars
+            // Horizontal Strip: Gallery Picker + 6 Mature Built-in Emblem Avatars (no text labels under presets)
             LazyRow(
                 modifier = Modifier.fillMaxWidth(),
                 contentPadding = PaddingValues(horizontal = 6.dp),
@@ -175,70 +175,48 @@ fun DriverProfileStep(
             ) {
                 item {
                     val isGalleryActive = selectedAvatarId == "custom_photo" && avatarFilePath.isNotBlank()
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
+                    Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(14.dp))
+                            .size(58.dp)
+                            .clip(CircleShape)
+                            .background(surfaceColor)
+                            .border(
+                                width = if (isGalleryActive) 2.4.dp else 1.2.dp,
+                                color = if (isGalleryActive) primary else outlineColor,
+                                shape = CircleShape
+                            )
                             .clickable {
                                 photoPickerLauncher.launch(
                                     PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                                 )
                             }
-                            .padding(4.dp)
-                            .testTag("avatar_gallery_pick")
+                            .testTag("avatar_gallery_pick"),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(54.dp)
-                                .clip(CircleShape)
-                                .background(surfaceColor)
-                                .border(
-                                    width = if (isGalleryActive) 2.2.dp else 1.2.dp,
-                                    color = if (isGalleryActive) primary else outlineColor,
-                                    shape = CircleShape
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.AddAPhoto,
-                                contentDescription = "گالری",
-                                tint = primary,
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "گالری",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (isGalleryActive) primary else onSurfaceVar,
-                            fontWeight = if (isGalleryActive) FontWeight.Bold else FontWeight.Normal
+                        Icon(
+                            imageVector = Icons.Outlined.AddAPhoto,
+                            contentDescription = "انتخاب عکس از گالری",
+                            tint = primary,
+                            modifier = Modifier.size(22.dp)
                         )
                     }
                 }
 
                 items(DriverAvatarCatalog.presets) { preset ->
                     val active = selectedAvatarId == preset.id
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
+                    Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(14.dp))
+                            .clip(CircleShape)
                             .clickable { onSelectPresetAvatar(preset.id) }
-                            .padding(4.dp)
+                            .padding(2.dp)
                             .testTag("avatar_${preset.id}")
                     ) {
                         DriverAvatarBadge(
                             avatarId = preset.id,
                             avatarFilePath = "",
-                            size = 54.dp,
+                            size = 58.dp,
                             borderColor = if (active) primary else outlineColor,
-                            borderWidth = if (active) 2.4.dp else 1.1.dp
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = preset.label,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (active) primary else onSurfaceVar,
-                            fontWeight = if (active) FontWeight.Bold else FontWeight.Normal
+                            borderWidth = if (active) 2.5.dp else 1.1.dp
                         )
                     }
                 }
@@ -269,14 +247,14 @@ fun DriverProfileStep(
 
             NotchedPillTextField(
                 label = "تلفن",
-                value = phone,
+                value = phone.toPersianDigits(),
                 onValueChange = { input ->
                     val filtered = input.toEnglishDigits().filter { it.isDigit() || it == '+' }
                     if (filtered.length <= 13) onPhoneChange(filtered)
                 },
-                placeholder = "09.....",
+                placeholder = "۰۹۱۲.......",
                 keyboardType = KeyboardType.Phone,
-                forceLtrInput = true,
+                forceLtrInput = false,
                 isError = errorMessage != null && phone.isBlank(),
                 testTag = "onboarding_driver_phone"
             )

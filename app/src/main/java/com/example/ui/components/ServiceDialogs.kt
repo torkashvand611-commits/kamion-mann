@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,6 +16,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -50,11 +53,14 @@ import com.example.data.local.ServiceRecordEntity
 import com.example.data.local.TireEntity
 import com.example.domain.ServiceStatusSummary
 import com.example.domain.TirePosition
+import com.example.domain.TruckCatalog
 import com.example.domain.TruckPartType
 import com.example.ui.theme.StatusOverdueRed
 import com.example.util.JalaliCalendar
 import com.example.util.formatKm
 import com.example.util.formatToman
+import com.example.util.toEnglishDigits
+import com.example.util.toPersianDigits
 
 @Composable
 fun QuickOdometerDialog(
@@ -79,14 +85,25 @@ fun QuickOdometerDialog(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 MatteTextField(
-                    value = odoText,
-                    onValueChange = { odoText = it; error = null },
+                    value = odoText.toPersianDigits(),
+                    onValueChange = {
+                        odoText = it.toEnglishDigits().filter { c -> c.isDigit() }
+                        error = null
+                    },
                     label = "کیلومتر جدید",
                     keyboardType = KeyboardType.Number,
-                    suffixText = "کم",
+                    suffixText = "کیلومتر",
                     isError = error != null,
                     testTag = "quick_odometer_input"
                 )
+                odoText.toEnglishDigits().toLongOrNull()?.takeIf { it > 0L }?.let { parsed ->
+                    Text(
+                        text = formatKm(parsed),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
                 if (error != null) {
                     Text(error!!, style = MaterialTheme.typography.bodySmall, color = StatusOverdueRed)
                 }
@@ -95,7 +112,7 @@ fun QuickOdometerDialog(
         confirmButton = {
             Button(
                 onClick = {
-                    val value = odoText.toLongOrNull()
+                    val value = odoText.toEnglishDigits().toLongOrNull()
                     if (value == null || value < 0L) {
                         error = "عدد معتبر وارد کنید"
                     } else {
@@ -203,11 +220,52 @@ fun LogServiceDialog(
                 color = onSurface
             )
 
+            // 1-tap optional quick suggestions only while adding a new service (user can freely type or edit)
+            if (initialPart == null) {
+                Text("انتخاب سریع (اختیاری):", style = MaterialTheme.typography.labelMedium, color = onSurfaceVar)
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(vertical = 2.dp)
+                ) {
+                    items(TruckCatalog.serviceTemplates) { template ->
+                        val active = partName == template.name
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(
+                                    if (active) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.surfaceVariant
+                                )
+                                .border(
+                                    1.dp,
+                                    if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                                    RoundedCornerShape(12.dp)
+                                )
+                                .clickable {
+                                    partName = template.name
+                                    selectedType = template.partType
+                                    val baseKm = performedKmText.toEnglishDigits().toLongOrNull() ?: currentOdometerKm
+                                    nextDueKmText = (baseKm + template.defaultIntervalKm).toString()
+                                    errorMsg = null
+                                }
+                                .padding(horizontal = 12.dp, vertical = 7.dp)
+                        ) {
+                            Text(
+                                text = template.name,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (active) MaterialTheme.colorScheme.onPrimary else onSurface
+                            )
+                        }
+                    }
+                }
+            }
+
             MatteTextField(
                 value = partName,
                 onValueChange = { partName = it; errorMsg = null },
                 label = "نام سرویس یا قطعه",
-                placeholder = "مثلاً روغن موتور"
+                placeholder = "مثلاً روغن موتور یا سرویس کامل"
             )
 
             Text("بخش مرتبط کامیون", style = MaterialTheme.typography.labelMedium, color = onSurfaceVar)
@@ -240,8 +298,8 @@ fun LogServiceDialog(
 
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 MatteTextField(
-                    value = performedKmText,
-                    onValueChange = { performedKmText = it },
+                    value = performedKmText.toPersianDigits(),
+                    onValueChange = { performedKmText = it.toEnglishDigits().filter { c -> c.isDigit() } },
                     label = "کیلومتر انجام",
                     keyboardType = KeyboardType.Number,
                     modifier = Modifier.weight(1f)
@@ -266,25 +324,36 @@ fun LogServiceDialog(
 
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 MatteTextField(
-                    value = partCostText,
-                    onValueChange = { partCostText = it },
+                    value = partCostText.toPersianDigits(),
+                    onValueChange = { partCostText = it.toEnglishDigits().filter { c -> c.isDigit() } },
                     label = "هزینه قطعه (تومان)",
                     keyboardType = KeyboardType.Number,
                     modifier = Modifier.weight(1f)
                 )
                 MatteTextField(
-                    value = laborCostText,
-                    onValueChange = { laborCostText = it },
+                    value = laborCostText.toPersianDigits(),
+                    onValueChange = { laborCostText = it.toEnglishDigits().filter { c -> c.isDigit() } },
                     label = "دستمزد (تومان)",
                     keyboardType = KeyboardType.Number,
                     modifier = Modifier.weight(1f)
                 )
             }
 
+            val totalCostPreview = (partCostText.toEnglishDigits().toLongOrNull() ?: 0L) +
+                (laborCostText.toEnglishDigits().toLongOrNull() ?: 0L)
+            if (totalCostPreview > 0L) {
+                Text(
+                    text = "جمع کل سرویس: ${formatToman(totalCostPreview)}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 MatteTextField(
-                    value = nextDueKmText,
-                    onValueChange = { nextDueKmText = it },
+                    value = nextDueKmText.toPersianDigits(),
+                    onValueChange = { nextDueKmText = it.toEnglishDigits().filter { c -> c.isDigit() } },
                     label = "موعد بعدی (کیلومتر)",
                     placeholder = "اختیاری",
                     keyboardType = KeyboardType.Number,
@@ -319,7 +388,7 @@ fun LogServiceDialog(
             OrangePrimaryButton(
                 text = "ذخیره سرویس",
                 onClick = {
-                    val km = performedKmText.toLongOrNull()
+                    val km = performedKmText.toEnglishDigits().toLongOrNull()
                     if (partName.isBlank()) {
                         errorMsg = "نام سرویس یا قطعه را بنویسید."
                     } else if (km == null) {
@@ -331,9 +400,9 @@ fun LogServiceDialog(
                             selectedType,
                             km,
                             performedDateMillis,
-                            partCostText.toLongOrNull() ?: 0L,
-                            laborCostText.toLongOrNull() ?: 0L,
-                            nextDueKmText.toLongOrNull(),
+                            partCostText.toEnglishDigits().toLongOrNull() ?: 0L,
+                            laborCostText.toEnglishDigits().toLongOrNull() ?: 0L,
+                            nextDueKmText.toEnglishDigits().toLongOrNull(),
                             nextDueDateMillis,
                             notes.trim()
                         )
@@ -417,8 +486,8 @@ fun AddTireDialog(
 
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 MatteTextField(
-                    value = installedKmText,
-                    onValueChange = { installedKmText = it },
+                    value = installedKmText.toPersianDigits(),
+                    onValueChange = { installedKmText = it.toEnglishDigits().filter { c -> c.isDigit() } },
                     label = "کیلومتر نصب",
                     keyboardType = KeyboardType.Number,
                     modifier = Modifier.weight(1f)
@@ -438,8 +507,8 @@ fun AddTireDialog(
             }
 
             MatteTextField(
-                value = costText,
-                onValueChange = { costText = it },
+                value = costText.toPersianDigits(),
+                onValueChange = { costText = it.toEnglishDigits().filter { c -> c.isDigit() } },
                 label = "هزینه (تومان)",
                 keyboardType = KeyboardType.Number
             )
@@ -450,8 +519,8 @@ fun AddTireDialog(
                     onConfirm(
                         selectedPosition,
                         installedDateMillis,
-                        installedKmText.toLongOrNull() ?: currentOdometerKm,
-                        costText.toLongOrNull() ?: 0L
+                        installedKmText.toEnglishDigits().toLongOrNull() ?: currentOdometerKm,
+                        costText.toEnglishDigits().toLongOrNull() ?: 0L
                     )
                 },
                 modifier = Modifier.fillMaxWidth()

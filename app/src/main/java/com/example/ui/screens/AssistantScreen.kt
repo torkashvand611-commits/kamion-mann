@@ -674,9 +674,11 @@ private fun DraftConfirmationCard(
     var dateMillis by remember(draft) { mutableLongStateOf(System.currentTimeMillis()) }
     var showDatePicker by remember { mutableStateOf(false) }
 
-    val category = remember(draft) {
-        draft.expenseCategory?.let { runCatching { ExpenseCategory.valueOf(it) }.getOrNull() }
-            ?: ExpenseCategory.SERVICE
+    var selectedCategory by remember(draft) {
+        mutableStateOf(
+            draft.expenseCategory?.let { runCatching { ExpenseCategory.valueOf(it) }.getOrNull() }
+                ?: ExpenseCategory.SERVICE
+        )
     }
 
     if (showDatePicker) {
@@ -731,6 +733,38 @@ private fun DraftConfirmationCard(
             }
         }
 
+        if (selectedType == AssistantLogType.EXPENSE) {
+            Spacer(modifier = Modifier.height(8.dp))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                verticalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                listOf(
+                    ExpenseCategory.SERVICE,
+                    ExpenseCategory.SALARY,
+                    ExpenseCategory.REPAIR,
+                    ExpenseCategory.PARTS,
+                    ExpenseCategory.OIL_FILTER,
+                    ExpenseCategory.OTHER
+                ).forEach { cat ->
+                    val active = cat == selectedCategory
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(if (active) MaterialTheme.colorScheme.secondary else surfaceColor)
+                            .clickable(enabled = !isConfirmed) { selectedCategory = cat }
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                    ) {
+                        Text(
+                            cat.persianTitle,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (active) MaterialTheme.colorScheme.onSecondary else onSurfaceVar
+                        )
+                    }
+                }
+            }
+        }
+
         Spacer(modifier = Modifier.height(8.dp))
 
         MatteTextField(
@@ -743,8 +777,8 @@ private fun DraftConfirmationCard(
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             MatteTextField(
-                value = amountText,
-                onValueChange = { if (!isConfirmed) amountText = it },
+                value = amountText.toPersianDigits(),
+                onValueChange = { if (!isConfirmed) amountText = it.filter { c -> c.isDigit() } },
                 label = "مبلغ (تومان)",
                 placeholder = "نامشخص — وارد کنید",
                 keyboardType = KeyboardType.Number,
@@ -753,8 +787,8 @@ private fun DraftConfirmationCard(
             )
             if (selectedType != AssistantLogType.INCOME) {
                 MatteTextField(
-                    value = odoText,
-                    onValueChange = { if (!isConfirmed) odoText = it },
+                    value = odoText.toPersianDigits(),
+                    onValueChange = { if (!isConfirmed) odoText = it.filter { c -> c.isDigit() } },
                     label = "کیلومتر",
                     placeholder = "نامشخص — وارد کنید",
                     keyboardType = KeyboardType.Number,
@@ -767,10 +801,10 @@ private fun DraftConfirmationCard(
         if (selectedType == AssistantLogType.FUEL) {
             Spacer(modifier = Modifier.height(8.dp))
             MatteTextField(
-                value = litersText,
+                value = litersText.toPersianDigits(),
                 onValueChange = { if (!isConfirmed) litersText = it },
                 label = "مقدار سوخت (لیتر)",
-                placeholder = "مثلاً 400",
+                placeholder = "مثلاً ۴۰۰",
                 keyboardType = KeyboardType.Decimal,
                 isError = litersText.isBlank()
             )
@@ -820,7 +854,7 @@ private fun DraftConfirmationCard(
                         amountText.toLongOrNull(),
                         odoText.toLongOrNull(),
                         litersText.toDoubleOrNull(),
-                        category,
+                        selectedCategory,
                         dateMillis,
                         origin.trim(),
                         destination.trim()

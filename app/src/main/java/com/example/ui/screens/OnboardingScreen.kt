@@ -33,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import com.example.domain.TrailerType
 import com.example.ui.components.OnboardingBrandCatalog
 import com.example.ui.components.StudioAtmosphereBox
 import com.example.util.toEnglishDigits
@@ -48,7 +49,8 @@ fun OnboardingScreen(
         brand: String,
         model: String,
         buildYear: Int,
-        currentOdometerKm: Long
+        currentOdometerKm: Long,
+        trailerType: String
     ) -> Unit
 ) {
     val brandOptions = remember { OnboardingBrandCatalog.options }
@@ -56,7 +58,7 @@ fun OnboardingScreen(
         (2025 downTo 2005).map { it.toString() } + (1404 downTo 1380).map { it.toString() }
     }
 
-    // 0: Intro Splash, 1: Brand Red-Gradient Carousel, 2: Specs (4 Notched Fields), 3: Avatar+Name+Phone, 4: OTP, 5: Full Red Welcome
+    // 0: Intro Splash, 1: Brand Red-Gradient Carousel, 2: Specs + Trailer, 3: Avatar+Name+Phone, 4: OTP, 5: Full Red Welcome
     var currentStep by remember { mutableIntStateOf(0) }
 
     var selectedBrandIndex by remember { mutableIntStateOf(0) }
@@ -72,6 +74,7 @@ fun OnboardingScreen(
         mutableStateOf(currentSeriesObj.variants.first())
     }
     var customModelName by remember { mutableStateOf("") }
+    var selectedTrailerType by remember { mutableStateOf(TrailerType.TRANSIT) }
     var selectedYear by remember { mutableStateOf("2019") }
     var odometerText by remember { mutableStateOf("") }
 
@@ -131,7 +134,8 @@ fun OnboardingScreen(
                             selectedBrandOption.brand,
                             resolvedModel.ifBlank { selectedBrandOption.brand },
                             parsedYear,
-                            cleanOdo
+                            cleanOdo,
+                            selectedTrailerType.name
                         )
                     }
                 )
@@ -243,6 +247,8 @@ fun OnboardingScreen(
                                         customModelName = it
                                         errorMessage = null
                                     },
+                                    selectedTrailerType = selectedTrailerType,
+                                    onTrailerTypeChange = { selectedTrailerType = it },
                                     yearOptions = yearOptions,
                                     selectedYear = selectedYear,
                                     onYearChange = { selectedYear = it },

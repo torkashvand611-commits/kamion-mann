@@ -6,14 +6,12 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,8 +27,18 @@ import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.BatteryChargingFull
 import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.DiscFull
+import androidx.compose.material.icons.outlined.FilterAlt
+import androidx.compose.material.icons.outlined.HealthAndSafety
+import androidx.compose.material.icons.outlined.LocalGasStation
+import androidx.compose.material.icons.outlined.Payments
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.TireRepair
+import androidx.compose.material.icons.outlined.VerifiedUser
+import androidx.compose.material.icons.outlined.WaterDrop
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -39,6 +47,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -49,85 +58,111 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
-import com.example.R
 import com.example.domain.ExpenseCategory
 import com.example.domain.PartStatus
 import com.example.domain.ServiceStatusSummary
+import com.example.domain.TrailerType
 import com.example.domain.TruckCatalog
 import com.example.domain.TruckPartType
 import com.example.ui.components.JalaliDatePickerDialog
 import com.example.ui.components.MatteSubCard
 import com.example.ui.components.MatteTextField
+import com.example.ui.components.OnboardingBrandCatalog
 import com.example.ui.components.OrangePrimaryButton
+import com.example.ui.components.ServiceHealthBar
+import com.example.ui.theme.BrandRed
+import com.example.ui.theme.NavyInk
 import com.example.util.JalaliCalendar
 import com.example.util.formatNumber
+import com.example.util.formatToman
+import com.example.util.toEnglishDigits
 import com.example.util.toPersianDigits
 import kotlin.math.abs
 
-private const val HOME_TRUCK_ASPECT_RATIO = 1172f / 559f
+private const val HOME_TRUCK_ASPECT_RATIO = 2.15f
 
-private data class HomeTruckZone(
-    val type: TruckPartType,
-    val rect: Rect
-)
+fun serviceIconForItem(
+    title: String,
+    partType: String? = null,
+    isDocument: Boolean = false
+): ImageVector {
+    val clean = title.trim()
+    return when {
+        clean.contains("روغن") -> Icons.Outlined.WaterDrop
+        clean.contains("فیلتر") -> Icons.Outlined.FilterAlt
+        clean.contains("لنت") || clean.contains("ترمز") || partType == TruckPartType.BRAKES.name ->
+            Icons.Outlined.DiscFull
+        clean.contains("لاستیک") || clean.contains("تایر") || partType == TruckPartType.TIRES.name ->
+            Icons.Outlined.TireRepair
+        clean.contains("باتری") || clean.contains("برق") -> Icons.Outlined.BatteryChargingFull
+        clean.contains("گیربکس") || clean.contains("دیفرانسیل") || partType == TruckPartType.DRIVETRAIN.name ->
+            Icons.Outlined.Settings
+        clean.contains("گازوئیل") || clean.contains("سوخت") || clean.contains("باک") || partType == TruckPartType.FUEL.name ->
+            Icons.Outlined.LocalGasStation
+        clean.contains("سلامت") -> Icons.Outlined.HealthAndSafety
+        clean.contains("چک") || clean.contains("قسط") || clean.contains("حقوق") -> Icons.Outlined.Payments
+        clean.contains("بیمه") || clean.contains("معاینه") || clean.contains("گواهینامه") || clean.contains("کارت") ->
+            Icons.Outlined.VerifiedUser
+        isDocument -> Icons.Outlined.Description
+        else -> Icons.Outlined.Build
+    }
+}
 
 @Composable
 fun TruckFolderHeroCard(
     brand: String,
     model: String,
     buildYear: Int,
-    selectedPart: TruckPartType?,
-    onSelectPart: (TruckPartType?) -> Unit,
+    trailerType: String,
     modifier: Modifier = Modifier
 ) {
     val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
     val cardBg = MaterialTheme.colorScheme.surface
     val ink = MaterialTheme.colorScheme.onSurface
-    val mutedInk = MaterialTheme.colorScheme.onSurfaceVariant
     val outline = MaterialTheme.colorScheme.outline
+    val density = LocalDensity.current
 
-    val folderShape = remember {
+    val cutoutHeightDp = 42.dp
+    val cornerDp = 24.dp
+    val folderShape = remember(density) {
+        val cutoutPx = with(density) { cutoutHeightDp.toPx() }
+        val rPx = with(density) { cornerDp.toPx() }
         GenericShape { size, _ ->
             val w = size.width
             val h = size.height
-            val tabTopY = 40f * (size.height / 245f).coerceIn(0.8f, 1.4f)
-            val tabEndX = w * 0.57f
-            val curveSpan = w * 0.065f
-            val r = 24f * (size.width / 360f).coerceIn(0.85f, 1.35f)
+            val tabEndX = w * 0.54f
+            val curveSpan = w * 0.08f
+            val r = rPx.coerceAtMost(h * 0.14f)
 
             moveTo(r, 0f)
-            lineTo(tabEndX - r * 0.8f, 0f)
+            lineTo(tabEndX - r * 0.7f, 0f)
             cubicTo(
                 tabEndX + curveSpan * 0.25f, 0f,
-                tabEndX + curveSpan * 0.35f, tabTopY,
-                tabEndX + curveSpan, tabTopY
+                tabEndX + curveSpan * 0.35f, cutoutPx,
+                tabEndX + curveSpan, cutoutPx
             )
-            lineTo(w - r, tabTopY)
-            quadraticTo(w, tabTopY, w, tabTopY + r)
+            lineTo(w - r, cutoutPx)
+            quadraticTo(w, cutoutPx, w, cutoutPx + r)
             lineTo(w, h - r)
             quadraticTo(w, h, w - r, h)
             lineTo(r, h)
@@ -138,52 +173,46 @@ fun TruckFolderHeroCard(
         }
     }
 
-    var stageSize by remember { mutableStateOf(IntSize.Zero) }
-    val yearLabel = buildYear.toString().toPersianDigits()
-    val modelTabLabel = "$brand $model ، $yearLabel"
+    val trailer = remember(trailerType) { TrailerType.fromString(trailerType) }
+    val englishBrand = remember(brand) { OnboardingBrandCatalog.englishTitleForBrand(brand) }
+    val englishSpecsHeader = remember(englishBrand, model, buildYear) {
+        val cleanModel = model.ifBlank { "" }
+        if (cleanModel.isNotBlank()) "$englishBrand $cleanModel  •  $buildYear" else "$englishBrand  •  $buildYear"
+    }
 
     Box(modifier = modifier.fillMaxWidth()) {
-        // Upper-right cutout title "کامیون" sitting outside the stepped folder contour
-        Text(
-            text = "کامیون",
-            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Black),
-            color = ink,
-            modifier = Modifier
-                .align(Alignment.TopStart) // Start in RTL = top-right edge
-                .padding(top = 4.dp, start = 8.dp)
-        )
-
-        // Main white folder card with raised top-left tab
+        // Main elevated folder card with stepped left tab
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(242.dp)
+                .height(254.dp)
                 .shadow(
-                    elevation = if (isLight) 4.dp else 0.dp,
+                    elevation = if (isLight) 11.dp else 4.dp,
                     shape = folderShape,
-                    clip = false
+                    clip = false,
+                    ambientColor = NavyInk.copy(alpha = if (isLight) 0.16f else 0.45f),
+                    spotColor = NavyInk.copy(alpha = if (isLight) 0.20f else 0.55f)
                 )
                 .clip(folderShape)
                 .background(cardBg)
                 .drawWithContent {
                     drawContent()
-                    // Crisp hairline folder contour
                     val w = size.width
                     val h = size.height
-                    val tabTopY = 40f * (size.height / 245f).coerceIn(0.8f, 1.4f)
-                    val tabEndX = w * 0.57f
-                    val curveSpan = w * 0.065f
-                    val r = 24f * (size.width / 360f).coerceIn(0.85f, 1.35f)
+                    val cutoutPx = cutoutHeightDp.toPx()
+                    val tabEndX = w * 0.54f
+                    val curveSpan = w * 0.08f
+                    val r = cornerDp.toPx().coerceAtMost(h * 0.14f)
                     val borderPath = Path().apply {
                         moveTo(r, 0f)
-                        lineTo(tabEndX - r * 0.8f, 0f)
+                        lineTo(tabEndX - r * 0.7f, 0f)
                         cubicTo(
                             tabEndX + curveSpan * 0.25f, 0f,
-                            tabEndX + curveSpan * 0.35f, tabTopY,
-                            tabEndX + curveSpan, tabTopY
+                            tabEndX + curveSpan * 0.35f, cutoutPx,
+                            tabEndX + curveSpan, cutoutPx
                         )
-                        lineTo(w - r, tabTopY)
-                        quadraticTo(w, tabTopY, w, tabTopY + r)
+                        lineTo(w - r, cutoutPx)
+                        quadraticTo(w, cutoutPx, w, cutoutPx + r)
                         lineTo(w, h - r)
                         quadraticTo(w, h, w - r, h)
                         lineTo(r, h)
@@ -194,129 +223,140 @@ fun TruckFolderHeroCard(
                     }
                     drawPath(
                         path = borderPath,
-                        color = outline.copy(alpha = 0.85f),
-                        style = Stroke(width = 1.dp.toPx())
+                        color = if (isLight) Color.White.copy(alpha = 0.90f) else outline.copy(alpha = 0.85f),
+                        style = Stroke(width = 1.2.dp.toPx())
                     )
                 }
         ) {
-            // Left raised tab text: Brand + Model + Year
+            // Left raised tab content (English Trailer Type tag)
             Box(
                 modifier = Modifier
-                    .align(Alignment.TopEnd) // End in RTL = top-left raised tab
-                    .fillMaxWidth(0.56f)
-                    .height(40.dp)
+                    .align(Alignment.TopEnd) // End in RTL = physical top-left raised tab
+                    .fillMaxWidth(0.54f)
+                    .height(cutoutHeightDp)
                     .padding(horizontal = 14.dp),
                 contentAlignment = Alignment.CenterStart
             ) {
-                Text(
-                    text = modelTabLabel,
-                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                    color = ink,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(7.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(8.dp)
+                                .clip(CircleShape)
+                                .background(BrandRed)
+                        )
+                        Text(
+                            text = trailer.englishTitle.uppercase(),
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Black),
+                            color = ink,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
             }
 
-            // Realistic interactive truck centered inside the white folder card body
-            BoxWithConstraints(
+            // Inside card body: English Truck Specs Header directly above the studio truck render
+            Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(top = 42.dp, start = 18.dp, end = 18.dp, bottom = 14.dp)
-                    .testTag("interactive_truck_canvas"),
-                contentAlignment = Alignment.Center
+                    .padding(top = cutoutHeightDp + 6.dp, start = 16.dp, end = 16.dp, bottom = 10.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                val fittedW = min(maxWidth, maxHeight * HOME_TRUCK_ASPECT_RATIO)
-                val fittedH = fittedW / HOME_TRUCK_ASPECT_RATIO
-
-                Box(
-                    modifier = Modifier
-                        .size(fittedW, fittedH)
-                        .onSizeChanged { stageSize = it }
-                        .pointerInput(selectedPart) {
-                            detectTapGestures { tap ->
-                                if (stageSize.width == 0 || stageSize.height == 0) return@detectTapGestures
-                                val zones = computeSimpleTruckZones(
-                                    Size(stageSize.width.toFloat(), stageSize.height.toFloat())
-                                )
-                                val matched = zones.lastOrNull { it.rect.contains(tap) }?.type
-                                onSelectPart(if (matched != null && selectedPart != matched) matched else null)
-                            }
-                        }
-                ) {
-                    // Subtle soft ground shadow under wheels
-                    Canvas(modifier = Modifier.fillMaxSize()) {
-                        drawOval(
-                            brush = Brush.radialGradient(
-                                colors = listOf(
-                                    Color.Black.copy(alpha = if (isLight) 0.14f else 0.42f),
-                                    Color.Transparent
-                                ),
-                                center = Offset(size.width * 0.50f, size.height * 0.94f),
-                                radius = size.width * 0.46f
-                            ),
-                            topLeft = Offset(size.width * 0.08f, size.height * 0.86f),
-                            size = Size(size.width * 0.84f, size.height * 0.15f)
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(
+                                if (isLight) NavyInk.copy(alpha = 0.06f) else Color.White.copy(alpha = 0.08f)
+                            )
+                            .padding(horizontal = 14.dp, vertical = 5.dp)
+                    ) {
+                        Text(
+                            text = englishSpecsHeader,
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
+                            color = ink,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
-                    }
-
-                    Image(
-                        painter = painterResource(id = R.drawable.img_truck_side),
-                        contentDescription = modelTabLabel,
-                        contentScale = ContentScale.FillBounds,
-                        alpha = if (selectedPart == null) 1f else 0.35f,
-                        modifier = Modifier.fillMaxSize()
-                    )
-
-                    if (selectedPart != null) {
-                        Image(
-                            painter = painterResource(id = R.drawable.img_truck_side),
-                            contentDescription = null,
-                            contentScale = ContentScale.FillBounds,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .drawWithContent {
-                                    val selectedZones = computeSimpleTruckZones(size)
-                                        .filter { it.type == selectedPart }
-                                    val focusPath = Path().apply {
-                                        selectedZones.forEach { zone ->
-                                            addRoundRect(
-                                                RoundRect(
-                                                    rect = zone.rect,
-                                                    cornerRadius = CornerRadius(12.dp.toPx(), 12.dp.toPx())
-                                                )
-                                            )
-                                        }
-                                    }
-                                    clipPath(focusPath) {
-                                        this@drawWithContent.drawContent()
-                                    }
-                                }
-                        )
-                        Canvas(modifier = Modifier.fillMaxSize()) {
-                            computeSimpleTruckZones(size)
-                                .filter { it.type == selectedPart }
-                                .forEach { zone ->
-                                    drawRoundRect(
-                                        color = ink,
-                                        topLeft = zone.rect.topLeft,
-                                        size = zone.rect.size,
-                                        cornerRadius = CornerRadius(12.dp.toPx(), 12.dp.toPx()),
-                                        style = Stroke(width = 1.6.dp.toPx())
-                                    )
-                                }
-                        }
                     }
                 }
 
-                if (selectedPart != null) {
-                    Text(
-                        text = selectedPart.persianTitle,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = mutedInk,
-                        modifier = Modifier.align(Alignment.BottomCenter)
-                    )
+                Spacer(modifier = Modifier.height(4.dp))
+
+                BoxWithConstraints(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .testTag("hero_truck_image_box"),
+                    contentAlignment = Alignment.Center
+                ) {
+                    val fittedW = min(maxWidth, maxHeight * HOME_TRUCK_ASPECT_RATIO)
+                    val fittedH = fittedW / HOME_TRUCK_ASPECT_RATIO
+
+                    Box(
+                        modifier = Modifier.size(fittedW, fittedH),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        // Soft studio lighting + ground shadow under wheels
+                        Canvas(modifier = Modifier.fillMaxSize()) {
+                            if (!isLight) {
+                                drawOval(
+                                    brush = Brush.radialGradient(
+                                        colors = listOf(
+                                            Color.White.copy(alpha = 0.14f),
+                                            Color.Transparent
+                                        ),
+                                        center = Offset(size.width * 0.50f, size.height * 0.52f),
+                                        radius = size.width * 0.55f
+                                    ),
+                                    topLeft = Offset(size.width * 0.04f, size.height * 0.05f),
+                                    size = Size(size.width * 0.92f, size.height * 0.85f)
+                                )
+                            }
+                            drawOval(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(
+                                        NavyInk.copy(alpha = if (isLight) 0.16f else 0.48f),
+                                        Color.Transparent
+                                    ),
+                                    center = Offset(size.width * 0.50f, size.height * 0.93f),
+                                    radius = size.width * 0.45f
+                                ),
+                                topLeft = Offset(size.width * 0.08f, size.height * 0.85f),
+                                size = Size(size.width * 0.84f, size.height * 0.14f)
+                            )
+                        }
+
+                        Image(
+                            painter = painterResource(id = trailer.heroDrawableRes()),
+                            contentDescription = englishSpecsHeader,
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
                 }
             }
+        }
+
+        // Upper-right cutout title "کامیون" cleanly positioned INSIDE the 42dp open cutout (never hidden!)
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopStart) // Start in RTL = top-right physical edge
+                .fillMaxWidth(0.38f)
+                .height(cutoutHeightDp)
+                .padding(start = 8.dp, bottom = 2.dp),
+            contentAlignment = Alignment.CenterStart
+        ) {
+            Text(
+                text = "کامیون",
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Black),
+                color = ink,
+                maxLines = 1
+            )
         }
     }
 }
@@ -325,6 +365,7 @@ fun TruckFolderHeroCard(
 fun HomeQuickActionTile(
     title: String,
     icon: ImageVector,
+    accentColor: Color,
     onClick: () -> Unit,
     testTag: String,
     modifier: Modifier = Modifier
@@ -333,17 +374,25 @@ fun HomeQuickActionTile(
     val cardBg = MaterialTheme.colorScheme.surface
     val ink = MaterialTheme.colorScheme.onSurface
     val outline = MaterialTheme.colorScheme.outline
+    val shape = RoundedCornerShape(20.dp)
 
     Surface(
         modifier = modifier
-            .height(106.dp)
-            .clip(RoundedCornerShape(20.dp))
+            .height(108.dp)
+            .shadow(
+                elevation = if (isLight) 7.dp else 3.dp,
+                shape = shape,
+                ambientColor = NavyInk.copy(alpha = if (isLight) 0.13f else 0.35f),
+                spotColor = NavyInk.copy(alpha = if (isLight) 0.16f else 0.42f)
+            )
+            .clip(shape)
             .clickable(onClick = onClick)
             .testTag(testTag),
-        shape = RoundedCornerShape(20.dp),
+        shape = shape,
         color = cardBg,
-        border = BorderStroke(1.dp, outline.copy(alpha = 0.85f)),
-        shadowElevation = if (isLight) 2.dp else 0.dp
+        border = BorderStroke(1.dp, if (isLight) Color.White.copy(alpha = 0.85f) else outline),
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp
     ) {
         Column(
             modifier = Modifier
@@ -352,12 +401,20 @@ fun HomeQuickActionTile(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = title,
-                tint = ink,
-                modifier = Modifier.size(30.dp)
-            )
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(accentColor.copy(alpha = 0.12f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = title,
+                    tint = accentColor,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
             Spacer(modifier = Modifier.height(10.dp))
             Text(
                 text = title,
@@ -374,6 +431,8 @@ fun HomeQuickActionTile(
 @Composable
 fun UpcomingServiceOrReminderCard(
     title: String,
+    partType: String?,
+    status: PartStatus,
     primaryLabel: String?,
     primaryValue: String?,
     secondaryLabel: String,
@@ -390,123 +449,123 @@ fun UpcomingServiceOrReminderCard(
     val ink = MaterialTheme.colorScheme.onSurface
     val mutedInk = MaterialTheme.colorScheme.onSurfaceVariant
     val outline = MaterialTheme.colorScheme.outline
-    val trackBg = MaterialTheme.colorScheme.surfaceVariant
+    val shape = RoundedCornerShape(22.dp)
+    val icon = remember(title, partType, isDocument) {
+        serviceIconForItem(title = title, partType = partType, isDocument = isDocument)
+    }
 
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
+            .shadow(
+                elevation = if (isLight) 7.dp else 3.dp,
+                shape = shape,
+                ambientColor = NavyInk.copy(alpha = if (isLight) 0.14f else 0.38f),
+                spotColor = NavyInk.copy(alpha = if (isLight) 0.17f else 0.45f)
+            )
+            .clip(shape)
             .clickable(onClick = onClick)
             .testTag(testTag),
-        shape = RoundedCornerShape(22.dp),
+        shape = shape,
         color = cardBg,
-        border = BorderStroke(1.dp, outline.copy(alpha = 0.85f)),
-        shadowElevation = if (isLight) 2.dp else 0.dp
+        border = BorderStroke(1.dp, if (isLight) Color.White.copy(alpha = 0.85f) else outline),
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            // Right circular monochrome icon badge
-            Box(
-                modifier = Modifier
-                    .size(46.dp)
-                    .clip(CircleShape)
-                    .background(trackBg)
-                    .border(1.2.dp, ink.copy(alpha = 0.75f), CircleShape),
-                contentAlignment = Alignment.Center
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Icon(
-                    imageVector = if (isDocument) Icons.Outlined.Description else Icons.Outlined.Build,
-                    contentDescription = title,
-                    tint = ink,
-                    modifier = Modifier.size(21.dp)
-                )
-            }
+                Box(
+                    modifier = Modifier
+                        .size(46.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(status.color.copy(alpha = 0.13f))
+                        .border(1.dp, status.color.copy(alpha = 0.35f), RoundedCornerShape(14.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = title,
+                        tint = status.color,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
 
-            // Center title + previous km & previous date rows
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Black),
-                    color = ink,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Black),
+                        color = ink,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
 
-                if (!primaryLabel.isNullOrBlank() && !primaryValue.isNullOrBlank()) {
+                    if (!primaryLabel.isNullOrBlank() && !primaryValue.isNullOrBlank()) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = primaryLabel,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = mutedInk
+                            )
+                            Text(
+                                text = primaryValue,
+                                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                                color = ink
+                            )
+                        }
+                    }
+
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = primaryLabel,
+                            text = secondaryLabel,
                             style = MaterialTheme.typography.bodySmall,
                             color = mutedInk
                         )
                         Text(
-                            text = primaryValue,
+                            text = secondaryValue,
                             style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
                             color = ink
                         )
                     }
                 }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(status.color.copy(alpha = 0.12f))
+                        .padding(horizontal = 10.dp, vertical = 5.dp)
                 ) {
                     Text(
-                        text = secondaryLabel,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = mutedInk
-                    )
-                    Text(
-                        text = secondaryValue,
-                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
-                        color = ink
+                        text = remainingValueText,
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                        color = status.color,
+                        maxLines = 1
                     )
                 }
             }
 
-            // Left clean black progress bar + remaining counter
-            Column(
-                horizontalAlignment = Alignment.End,
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier.width(86.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(8.dp)
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(trackBg)
-                        .border(0.6.dp, outline, RoundedCornerShape(4.dp))
-                ) {
-                    val clamped = progressFraction.coerceIn(0.08f, 1f)
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth(clamped)
-                            .height(8.dp)
-                            .clip(RoundedCornerShape(4.dp))
-                            .background(ink)
-                    )
-                }
-                Text(
-                    text = remainingValueText,
-                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                    color = ink,
-                    maxLines = 1
-                )
-            }
+            ServiceHealthBar(
+                usageProgress = progressFraction,
+                status = status,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
     }
 }
@@ -515,10 +574,10 @@ fun formatServiceRemainingShort(summary: ServiceStatusSummary): String {
     val remKm = summary.remainingKm
     val remDays = summary.remainingDays
     return when {
-        remKm != null && remKm < 0 -> "${formatNumber(abs(remKm))}- کم"
-        remKm != null -> "${formatNumber(remKm)} کم"
-        remDays != null && remDays < 0 -> "${abs(remDays).toString().toPersianDigits()} روز تأخیر"
-        remDays != null -> "${remDays.toString().toPersianDigits()} روز"
+        remKm != null && remKm < 0 -> "${formatNumber(abs(remKm))} کیلومتر تأخیر"
+        remKm != null -> "${formatNumber(remKm)} کیلومتر"
+        remDays != null && remDays < 0 -> "${formatNumber(abs(remDays))} روز تأخیر"
+        remDays != null -> "${formatNumber(remDays)} روز"
         else -> "ثبت شده"
     }
 }
@@ -548,7 +607,6 @@ fun HomeQuickAddExpenseSheet(
     val onSurface = MaterialTheme.colorScheme.onSurface
     val onSurfaceVar = MaterialTheme.colorScheme.onSurfaceVariant
     val subSurface = MaterialTheme.colorScheme.surfaceVariant
-    val onPrimary = MaterialTheme.colorScheme.onPrimary
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -564,7 +622,7 @@ fun HomeQuickAddExpenseSheet(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text("ثبت هزینه جدید", style = MaterialTheme.typography.titleLarge)
-            MatteTextField(value = title, onValueChange = { title = it }, label = "عنوان هزینه", placeholder = "مثلاً تعویض فیلتر")
+            MatteTextField(value = title, onValueChange = { title = it }, label = "عنوان هزینه", placeholder = "مثلاً تعویض فیلتر یا حقوق راننده")
 
             Text("دسته‌بندی", style = MaterialTheme.typography.labelMedium, color = onSurfaceVar)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -593,18 +651,27 @@ fun HomeQuickAddExpenseSheet(
 
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 MatteTextField(
-                    value = amountText,
-                    onValueChange = { amountText = it },
+                    value = amountText.toPersianDigits(),
+                    onValueChange = { amountText = it.toEnglishDigits().filter { c -> c.isDigit() } },
                     label = "مبلغ (تومان)",
                     keyboardType = KeyboardType.Number,
                     modifier = Modifier.weight(1f)
                 )
                 MatteTextField(
-                    value = odoText,
-                    onValueChange = { odoText = it },
+                    value = odoText.toPersianDigits(),
+                    onValueChange = { odoText = it.toEnglishDigits().filter { c -> c.isDigit() } },
                     label = "کیلومتر",
                     keyboardType = KeyboardType.Number,
                     modifier = Modifier.weight(1f)
+                )
+            }
+
+            amountText.toEnglishDigits().toLongOrNull()?.takeIf { it > 0L }?.let { parsed ->
+                Text(
+                    text = "مبلغ: ${formatToman(parsed)}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.SemiBold
                 )
             }
 
@@ -617,12 +684,13 @@ fun HomeQuickAddExpenseSheet(
 
             OrangePrimaryButton(
                 text = "ذخیره هزینه",
-                containerColor = MaterialTheme.colorScheme.secondary,
-                contentColor = MaterialTheme.colorScheme.onSecondary,
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
                 onClick = {
-                    val amt = amountText.toLongOrNull() ?: 0L
-                    if (title.isNotBlank() && amt > 0L) {
-                        onSave(title.trim(), category, amt, dateMillis, odoText.toLongOrNull())
+                    val amt = amountText.toEnglishDigits().toLongOrNull() ?: 0L
+                    val cleanTitle = title.trim().ifBlank { category.persianTitle }
+                    if (amt > 0L) {
+                        onSave(cleanTitle, category, amt, dateMillis, odoText.toEnglishDigits().toLongOrNull())
                     }
                 },
                 modifier = Modifier.fillMaxWidth()
@@ -713,8 +781,8 @@ fun HomeQuickAddReminderSheet(
 
             OrangePrimaryButton(
                 text = "ثبت یادآور",
-                containerColor = MaterialTheme.colorScheme.secondary,
-                contentColor = MaterialTheme.colorScheme.onSecondary,
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
                 onClick = {
                     val finalTitle = if (selectedTitle == "یادآور دلخواه") customTitle.trim() else selectedTitle
                     if (finalTitle.isNotBlank()) {
@@ -726,19 +794,4 @@ fun HomeQuickAddReminderSheet(
             Spacer(modifier = Modifier.height(18.dp))
         }
     }
-}
-
-private fun computeSimpleTruckZones(size: Size): List<HomeTruckZone> {
-    val w = size.width
-    val h = size.height
-    return listOf(
-        HomeTruckZone(TruckPartType.CABIN_DOCS, Rect(w * 0.02f, h * 0.05f, w * 0.36f, h * 0.56f)),
-        HomeTruckZone(TruckPartType.DRIVETRAIN, Rect(w * 0.34f, h * 0.55f, w * 0.63f, h * 0.76f)),
-        HomeTruckZone(TruckPartType.ENGINE, Rect(w * 0.01f, h * 0.48f, w * 0.21f, h * 0.88f)),
-        HomeTruckZone(TruckPartType.FUEL, Rect(w * 0.64f, h * 0.66f, w * 0.80f, h * 0.86f)),
-        HomeTruckZone(TruckPartType.TIRES, Rect(w * 0.20f, h * 0.70f, w * 0.33f, h * 0.98f)),
-        HomeTruckZone(TruckPartType.TIRES, Rect(w * 0.49f, h * 0.68f, w * 0.61f, h * 0.93f)),
-        HomeTruckZone(TruckPartType.TIRES, Rect(w * 0.79f, h * 0.64f, w * 0.94f, h * 0.88f)),
-        HomeTruckZone(TruckPartType.BRAKES, Rect(w * 0.235f, h * 0.76f, w * 0.295f, h * 0.90f))
-    )
 }

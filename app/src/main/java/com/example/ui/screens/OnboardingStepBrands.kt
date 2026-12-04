@@ -42,10 +42,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
+import com.example.domain.TrailerType
 import com.example.ui.components.BrandLogoMark
 import com.example.ui.components.OnboardingBrandCatalog
 import com.example.ui.theme.BrandRed
 import com.example.ui.theme.MonochromeWhite
+import com.example.ui.theme.NavyInk
+import com.example.ui.theme.WarmAmber
+import com.example.ui.theme.WarmOrange
+import com.example.util.formatNumber
 import com.example.util.toEnglishDigits
 import com.example.util.toPersianDigits
 import kotlinx.coroutines.launch
@@ -68,7 +73,7 @@ fun BrandCarouselStep(
         onBrandFocused(pagerState.currentPage)
     }
 
-    // Full-screen Crimson Red Gradient showcase (no top descriptions)
+    // Full-screen Warm Autumn Glow Crimson gradient (no card boxes around logos)
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -76,15 +81,15 @@ fun BrandCarouselStep(
                 Brush.verticalGradient(
                     colors = listOf(
                         BrandRed,
-                        Color(0xFFA80002),
-                        Color(0xFF1D0406)
+                        Color(0xFFA2171A),
+                        NavyInk
                     )
                 )
             )
             .background(
                 Brush.radialGradient(
                     colors = listOf(
-                        Color.White.copy(alpha = 0.16f),
+                        WarmOrange.copy(alpha = 0.24f),
                         Color.Transparent
                     )
                 )
@@ -110,8 +115,8 @@ fun BrandCarouselStep(
                 val option = brandOptions[page]
                 val pageOffset = ((pagerState.currentPage - page) + pagerState.currentPageOffsetFraction).absoluteValue
                 val focusFraction = (1f - pageOffset.coerceIn(0f, 1f))
-                val scale = lerp(0.70f, 1.06f, focusFraction)
-                val alpha = lerp(0.38f, 1.0f, focusFraction)
+                val scale = lerp(0.72f, 1.10f, focusFraction)
+                val alpha = lerp(0.36f, 1.0f, focusFraction)
                 val isCentered = pagerState.currentPage == page
 
                 Column(
@@ -123,15 +128,7 @@ fun BrandCarouselStep(
                             scaleY = scale
                             this.alpha = alpha
                         }
-                        .clip(RoundedCornerShape(30.dp))
-                        .background(
-                            if (isCentered) Color.White.copy(alpha = 0.13f) else Color.Transparent
-                        )
-                        .border(
-                            width = if (isCentered) 1.3.dp else 0.dp,
-                            color = if (isCentered) Color.White.copy(alpha = 0.36f) else Color.Transparent,
-                            shape = RoundedCornerShape(30.dp)
-                        )
+                        .clip(RoundedCornerShape(24.dp))
                         .clickable {
                             if (isCentered) {
                                 onBrandSelectedAndProceed(page)
@@ -146,10 +143,10 @@ fun BrandCarouselStep(
                 ) {
                     BrandLogoMark(
                         brand = option.brand,
-                        size = 136.dp,
+                        size = 148.dp,
                         primaryTint = MonochromeWhite,
-                        accentTint = Color(0xFFFFD4D4),
-                        cutoutTextTint = Color(0xFF9E0002)
+                        accentTint = WarmAmber,
+                        cutoutTextTint = Color(0xFF9E0E10)
                     )
                     Spacer(modifier = Modifier.height(18.dp))
                     Text(
@@ -194,7 +191,7 @@ fun BrandCarouselStep(
                             .height(6.dp)
                             .clip(CircleShape)
                             .background(
-                                if (active) MonochromeWhite else MonochromeWhite.copy(alpha = 0.32f)
+                                if (active) WarmAmber else MonochromeWhite.copy(alpha = 0.32f)
                             )
                             .clickable {
                                 scope.launch { pagerState.animateScrollToPage(idx) }
@@ -204,9 +201,9 @@ fun BrandCarouselStep(
             }
 
             Text(
-                text = "${(pagerState.currentPage + 1).toString().toPersianDigits()} از ${brandOptions.size.toString().toPersianDigits()}",
+                text = "${(pagerState.currentPage + 1).toString().toPersianDigits()} از ${brandOptions.size.toString().toPersianDigits()} • برای ادامه لمس کنید",
                 style = MaterialTheme.typography.labelMedium,
-                color = MonochromeWhite.copy(alpha = 0.80f),
+                color = MonochromeWhite.copy(alpha = 0.88f),
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier
                     .clip(RoundedCornerShape(50))
@@ -230,6 +227,8 @@ fun TruckSpecsStep(
     onVariantChange: (String) -> Unit,
     customModelName: String,
     onCustomModelChange: (String) -> Unit,
+    selectedTrailerType: TrailerType,
+    onTrailerTypeChange: (TrailerType) -> Unit,
     yearOptions: List<String>,
     selectedYear: String,
     onYearChange: (String) -> Unit,
@@ -257,16 +256,15 @@ fun TruckSpecsStep(
                 .widthIn(max = 430.dp)
                 .padding(top = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(20.dp)
+            verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-            // Large Brand Logo at Top Center
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 BrandLogoMark(
                     brand = selectedBrand,
-                    size = 124.dp,
+                    size = 116.dp,
                     primaryTint = onSurface,
                     accentTint = primary
                 )
@@ -278,7 +276,7 @@ fun TruckSpecsStep(
                 )
             }
 
-            // Row 1: نوع + تیپ (Notched border labels directly on pill border)
+            // Row 1: نوع + تیپ
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -309,34 +307,55 @@ fun TruckSpecsStep(
                 )
             }
 
-            // Row 2: سال ساخت + کارکرد (Notched border labels directly on pill border)
+            // Row 2: نوع کشنده (Trailer Type)
+            NotchedPillDropdown(
+                label = "نوع کشنده / تریلر",
+                selectedValue = selectedTrailerType.persianTitle,
+                options = TrailerType.entries.map { it.persianTitle },
+                onSelect = { label ->
+                    onTrailerTypeChange(TrailerType.fromString(label))
+                },
+                testTag = "onboarding_trailer_type"
+            )
+
+            // Row 3: سال ساخت + کارکرد
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 NotchedPillDropdown(
                     label = "سال ساخت",
-                    selectedValue = selectedYear,
-                    options = yearOptions,
-                    onSelect = onYearChange,
-                    forceLtrValue = true,
+                    selectedValue = selectedYear.toPersianDigits(),
+                    options = yearOptions.map { it.toPersianDigits() },
+                    onSelect = { picked -> onYearChange(picked.toEnglishDigits()) },
+                    forceLtrValue = false,
                     testTag = "onboarding_year",
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(0.95f)
                 )
                 NotchedPillTextField(
                     label = "کارکرد",
-                    value = odometerText,
+                    value = odometerText.toPersianDigits(),
                     onValueChange = { input ->
                         val digits = input.toEnglishDigits().filter { it.isDigit() }
                         if (digits.length <= 9) onOdometerChange(digits)
                     },
-                    placeholder = "900000",
-                    suffix = "km",
+                    placeholder = "۹۰۰۰۰۰",
+                    suffix = "کیلومتر",
                     keyboardType = androidx.compose.ui.text.input.KeyboardType.Number,
-                    forceLtrInput = true,
+                    forceLtrInput = false,
                     isError = errorMessage != null,
                     testTag = "onboarding_odometer",
-                    modifier = Modifier.weight(1.1f)
+                    modifier = Modifier.weight(1.25f)
+                )
+            }
+
+            val parsedOdo = odometerText.toEnglishDigits().toLongOrNull()
+            if (parsedOdo != null && parsedOdo > 0L) {
+                Text(
+                    text = "کارکرد ثبتی: ${formatNumber(parsedOdo)} کیلومتر",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = onSurfaceVar,
+                    fontWeight = FontWeight.Medium
                 )
             }
 

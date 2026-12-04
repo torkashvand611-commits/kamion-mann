@@ -1,17 +1,31 @@
 package com.example.data.ai
 
+import android.content.Context
 import android.util.Log
+import com.example.ensureFirebaseAppInitialized
 import com.google.firebase.Firebase
+import com.google.firebase.ai.GenerativeModel
 import com.google.firebase.ai.ai
+import com.google.firebase.ai.type.QuotaExceededException
+import com.google.firebase.ai.type.RequestTimeoutException
 import com.google.firebase.ai.type.Schema
+import com.google.firebase.ai.type.ServerException
+import com.google.firebase.ai.type.ThinkingLevel
 import com.google.firebase.ai.type.content
 import com.google.firebase.ai.type.generationConfig
+import com.google.firebase.ai.type.thinkingConfig
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withTimeout
 import org.json.JSONObject
 
 private const val TAG = "TruckAiRepository"
+private const val PRIMARY_MODEL = "gemini-4-hydrogen"
+private const val FALLBACK_MODEL = "gemini-3.5-flash-lite"
+private const val PRIMARY_TIMEOUT_MS = 25_000L
+private const val FALLBACK_TIMEOUT_MS = 35_000L
 
 enum class AssistantMode {
     LOG_ENTRY,
@@ -59,7 +73,9 @@ data class AiAssistantResponse(
     val suggestedActions: List<SuggestedAction>
 )
 
-class TruckAiRepository {
+class TruckAiRepository(
+    private val appContext: Context
+) {
 
     private val responseSchema = Schema.obj(
         properties = mapOf(
@@ -93,7 +109,7 @@ class TruckAiRepository {
                 nullable = true
             ),
             "expenseCategory" to Schema.enumeration(
-                values = listOf("PARTS", "LABOR", "SERVICE", "REPAIR", "OIL_FILTER", "TIRES", "FUEL", "OTHER"),
+                values = listOf("PARTS", "LABOR", "SERVICE", "REPAIR", "OIL_FILTER", "TIRES", "FUEL", "SALARY", "OTHER"),
                 description = "Best matching expense category."
             ),
             "matchedPartName" to Schema.string(
@@ -128,66 +144,127 @@ class TruckAiRepository {
         )
     )
 
-    private val model by lazy {
-        Firebase.ai.generativeModel(
-            modelName = "gemini-3.8-flash",
+    private val systemPrompt = content {
+        text(
+            """
+            تو دستیار صوتی و هوشمند «کامیون من» هستی و به راننده کامیون به زبان فارسی ساده، کوتاه، محترمانه و کاربردی کمک می‌کنی.
+            قوانین مهم:
+            1. تشخیص خودکار قصد کاربر:
+               - اگر کاربر گزارشی از انجام سرویس، تعویض قطعه، هزینه، حقوق راننده/کمک‌راننده، سوخت‌گیری یا کرایه بار داد -> mode = LOG_ENTRY.
+               - اگر سؤال فنی، خرابی، چراغ هشدار داشبورد، کد خطا یا راهنمایی پرسید -> mode = QA_ADVICE.
+            2. در LOG_ENTRY:
+               - اعداد فارسی و گفتاری را دقیق تبدیل کن (مثلاً «۴ میلیون تومان» = 4000000، «۳۲۰ هزار کیلومتر» = 320000).
+               - تمام مبالغ را به تومان ثبت کن. اگر عددی به ریال گفته شد به تومان تبدیل نکن مگر خودش تومان باشد یا تبدیل روشن باشد.
+               - اگر عددی نامفهوم یا ذکر نشده بود، مقدار آن را null بگذار و نام فیلد را در unclearFields قرار بده تا راننده پر کند. هرگز عدد حدسی ننویس.
+               - اگر سرویس یا قطعه با فهرست سرویس‌های کامیون مطابقت دارد، نام دقیق آن را در matchedPartName بنویس.
+            3. در QA_ADVICE:
+               - پاسخ‌ها کوتاه، روان و قابل خواندن در حین رانندگی باشند (حداکثر ۳ تا ۵ جمله کوتاه).
+               - ایمنی اولویت مطلق است: اگر درباره ترمز، فرمان، دود، بوی سوختگی، چراغ قرمز روغن یا دمای بالا صحبت شد، حتماً در ابتدای پاسخ توصیه به توقف امن کن و isDangerousSafetyWarning را true بگذار.
+               - هرگز تشخیص قطعی نده؛ با عبارت «احتمالاً» علت‌های محتمل را به ترتیب احتمال بگو و در موارد مهم مراجعه به مکانیک معتمد را توصیه کن.
+               - در صورت مرتبط بودن، ۱ تا ۲ اقدام پیشنهادی (افزودن به کارهای تعمیر، ثبت یادآوری، یا ثبت هزینه) در suggestedActions برگردان.
+            """.trimIndent()
+        )
+    }
+
+    private fun createModel(modelName: String, level: ThinkingLevel): GenerativeModel {
+        return Firebase.ai.generativeModel(
+            modelName = modelName,
             generationConfig = generationConfig {
                 responseMimeType = "application/json"
                 responseSchema = this@TruckAiRepository.responseSchema
                 temperature = 0.3f
+                maxOutputTokens = 4096
+                thinkingConfig = thinkingConfig {
+                    thinkingLevel = level
+                }
             },
-            systemInstruction = content {
-                text(
-                    """
-                    تو دستیار صوتی و هوشمند «کامیون من» هستی و به راننده کامیون به زبان فارسی ساده، کوتاه، محترمانه و کاربردی کمک می‌کنی.
-                    قوانین مهم:
-                    1. تشخیص خودکار قصد کاربر:
-                       - اگر کاربر گزارشی از انجام سرویس، تعویض قطعه، هزینه، سوخت‌گیری یا کرایه بار داد -> mode = LOG_ENTRY.
-                       - اگر سؤال فنی، خرابی، چراغ هشدار داشبورد، کد خطا یا راهنمایی پرسید -> mode = QA_ADVICE.
-                    2. در LOG_ENTRY:
-                       - اعداد فارسی و گفتاری را دقیق تبدیل کن (مثلاً «۴ میلیون تومان» = 4000000، «۳۲۰ هزار کیلومتر» = 320000).
-                       - اگر عددی نامفهوم یا ذکر نشده بود، مقدار آن را null بگذار و نام فیلد را در unclearFields قرار بده تا راننده پر کند. هرگز عدد حدسی ننویس.
-                       - اگر سرویس یا قطعه با فهرست سرویس‌های کامیون مطابقت دارد، نام دقیق آن را در matchedPartName بنویس.
-                    3. در QA_ADVICE:
-                       - پاسخ‌ها کوتاه، روان و قابل خواندن در حین رانندگی باشند (حداکثر ۳ تا ۵ جمله کوتاه).
-                       - ایمنی اولویت مطلق است: اگر درباره ترمز، فرمان، دود، بوی سوختگی، چراغ قرمز روغن یا دمای بالا صحبت شد، حتماً در ابتدای پاسخ توصیه به توقف امن کن و isDangerousSafetyWarning را true بگذار.
-                       - هرگز تشخیص قطعی نده؛ با عبارت «احتمالاً» علت‌های محتمل را به ترتیب احتمال بگو و در موارد مهم مراجعه به مکانیک معتمد را توصیه کن.
-                       - در صورت مرتبط بودن، ۱ تا ۲ اقدام پیشنهادی (افزودن به کارهای تعمیر، ثبت یادآوری، یا ثبت هزینه) در suggestedActions برگردان.
-                    """.trimIndent()
-                )
-            }
+            systemInstruction = systemPrompt
         )
     }
+
+    private suspend fun collectStreamingJson(model: GenerativeModel, prompt: String, timeoutMs: Long): String {
+        val sb = StringBuilder()
+        withTimeout(timeoutMs) {
+            model.generateContentStream(prompt).collect { chunk ->
+                currentCoroutineContext().ensureActive()
+                chunk.text?.let { sb.append(it) }
+            }
+        }
+        val text = sb.toString().trim()
+        if (text.isEmpty()) {
+            throw IllegalStateException("پاسخ خالی از هوش مصنوعی دریافت شد.")
+        }
+        return text
+    }
+
+    private fun isRetryable(t: Throwable): Boolean =
+        t is TimeoutCancellationException ||
+            t is RequestTimeoutException ||
+            t is QuotaExceededException ||
+            (t is ServerException && (t.message?.containsAny("429", "503", "504") == true))
+
+    private fun String.containsAny(vararg needles: String): Boolean =
+        needles.any { contains(it, ignoreCase = true) }
 
     suspend fun analyzeDriverMessage(
         userMessage: String,
         truckContextSummary: String,
         recentHistorySummary: String
     ): Result<AiAssistantResponse> {
-        return try {
-            val prompt = buildString {
-                appendLine("اطلاعات فعلی کامیون راننده:")
-                appendLine(truckContextSummary)
-                if (recentHistorySummary.isNotBlank()) {
-                    appendLine("گفتگوی قبلی:")
-                    appendLine(recentHistorySummary)
-                }
-                appendLine("پیام جدید راننده:")
-                appendLine(userMessage)
-            }
+        val firebaseApp = ensureFirebaseAppInitialized(appContext)
+        if (firebaseApp == null) {
+            return Result.failure(
+                IllegalStateException("اتصال Firebase برای دستیار هوشمند فعال نیست. لطفاً پیکربندی برنامه را بررسی کنید.")
+            )
+        }
 
-            val response = withTimeout(60_000L) {
-                model.generateContent(prompt)
+        val prompt = buildString {
+            appendLine("اطلاعات فعلی کامیون راننده:")
+            appendLine(truckContextSummary)
+            if (recentHistorySummary.isNotBlank()) {
+                appendLine("گفتگوی قبلی:")
+                appendLine(recentHistorySummary)
             }
-            val jsonString = response.text ?: throw IllegalStateException("پاسخ خالی از هوش مصنوعی دریافت شد.")
-            Result.success(parseResponse(jsonString))
+            appendLine("پیام جدید راننده:")
+            appendLine(userMessage)
+        }
+
+        return try {
+            val primaryJson = collectStreamingJson(
+                createModel(PRIMARY_MODEL, ThinkingLevel.LOW),
+                prompt,
+                PRIMARY_TIMEOUT_MS
+            )
+            Result.success(parseResponse(primaryJson))
+        } catch (e: CancellationException) {
+            if (e !is TimeoutCancellationException) throw e
+            tryFallback(prompt, e)
+        } catch (e: Exception) {
+            if (isRetryable(e)) {
+                tryFallback(prompt, e)
+            } else {
+                Log.e(TAG, "AI non-retryable failure", e)
+                Result.failure(Exception(e.localizedMessage ?: "خطا در ارتباط با دستیار هوشمند."))
+            }
+        }
+    }
+
+    private suspend fun tryFallback(prompt: String, cause: Throwable): Result<AiAssistantResponse> {
+        Log.w(TAG, "Primary AI model failed transiently; failing over to $FALLBACK_MODEL", cause)
+        return try {
+            val fallbackJson = collectStreamingJson(
+                createModel(FALLBACK_MODEL, ThinkingLevel.MINIMAL),
+                prompt,
+                FALLBACK_TIMEOUT_MS
+            )
+            Result.success(parseResponse(fallbackJson))
         } catch (e: TimeoutCancellationException) {
-            Log.e(TAG, "AI request timed out", e)
+            Log.e(TAG, "Fallback AI request timed out", e)
             Result.failure(Exception("زمان پاسخ‌گویی دستیار تمام شد. لطفاً دوباره تلاش کنید."))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.e(TAG, "AI generation failed", e)
+            Log.e(TAG, "Fallback AI generation failed", e)
             Result.failure(Exception(e.localizedMessage ?: "خطا در ارتباط با دستیار هوشمند."))
         }
     }

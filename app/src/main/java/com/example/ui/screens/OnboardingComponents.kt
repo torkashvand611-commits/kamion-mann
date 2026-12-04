@@ -36,8 +36,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -45,6 +47,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.example.ui.theme.BrandRed
+import com.example.ui.theme.NavyInk
 
 /**
  * Pill-shaped outlined input where the label breaks and sits directly ON the top border stroke,
@@ -74,6 +78,8 @@ fun NotchedPillTextField(
         else -> MaterialTheme.colorScheme.outline
     }
 
+    val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
+
     Box(modifier = modifier.fillMaxWidth()) {
         // Capsule Bordered Input Body (offset down 9.dp so label overlaps the top border line cleanly)
         Box(
@@ -81,6 +87,12 @@ fun NotchedPillTextField(
                 .fillMaxWidth()
                 .padding(top = 9.dp)
                 .heightIn(min = 52.dp)
+                .shadow(
+                    elevation = if (isLight) 5.dp else 2.dp,
+                    shape = RoundedCornerShape(26.dp),
+                    ambientColor = NavyInk.copy(alpha = 0.14f),
+                    spotColor = NavyInk.copy(alpha = 0.18f)
+                )
                 .clip(RoundedCornerShape(26.dp))
                 .background(surfaceColor)
                 .border(1.3.dp, borderColor, RoundedCornerShape(26.dp))
@@ -175,18 +187,28 @@ fun NotchedPillDropdown(
     val primary = MaterialTheme.colorScheme.primary
     val borderColor = if (expanded) primary else MaterialTheme.colorScheme.outline
 
+    val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
+
     Box(modifier = modifier.fillMaxWidth()) {
         Box(modifier = Modifier.fillMaxWidth().padding(top = 9.dp)) {
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 52.dp)
+                    .shadow(
+                        elevation = if (isLight) 5.dp else 2.dp,
+                        shape = RoundedCornerShape(26.dp),
+                        ambientColor = NavyInk.copy(alpha = 0.14f),
+                        spotColor = NavyInk.copy(alpha = 0.18f)
+                    )
                     .clip(RoundedCornerShape(26.dp))
                     .clickable { expanded = true }
                     .then(if (testTag != null) Modifier.testTag(testTag) else Modifier),
                 shape = RoundedCornerShape(26.dp),
                 color = surfaceColor,
-                border = BorderStroke(1.3.dp, borderColor)
+                border = BorderStroke(1.3.dp, borderColor),
+                tonalElevation = 0.dp,
+                shadowElevation = 0.dp
             ) {
                 Row(
                     modifier = Modifier
@@ -280,6 +302,12 @@ fun PillRedActionButton(
             .widthIn(max = 270.dp)
             .fillMaxWidth()
             .height(52.dp)
+            .shadow(
+                elevation = if (enabled) 8.dp else 0.dp,
+                shape = RoundedCornerShape(50),
+                ambientColor = BrandRed.copy(alpha = 0.35f),
+                spotColor = BrandRed.copy(alpha = 0.45f)
+            )
             .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
     ) {
         Text(
